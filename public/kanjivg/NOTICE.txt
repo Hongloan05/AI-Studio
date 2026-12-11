@@ -1,0 +1,11 @@
+KanjiVG stroke order SVGs
+
+Copyright Ulrich Apel and KanjiVG contributors.
+Source: https://github.com/KanjiVG/kanjivg/tree/r20260714/kanji
+Project: https://kanjivg.tagaini.net/
+License: Creative Commons Attribution-ShareAlike 3.0
+https://creativecommons.org/licenses/by-sa/3.0/
+
+The bundled SVGs are unmodified. Kanji AI Studio extracts their stroke paths
+and animates them in KanjiVG's designated stroke order. Additional SVGs may
+be cached locally from the same release. See COPYING.txt for the license.

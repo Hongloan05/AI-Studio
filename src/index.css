@@ -1,0 +1,111 @@
+:root,
+:root[data-theme="dark"] {
+  font-family: "Segoe UI", "Inter", system-ui, sans-serif;
+  color: #f0eef9;
+  background: #0e0e16;
+  color-scheme: dark;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  --canvas: #0e0e16;
+  --aside: #11111c;
+  --panel: #171722;
+  --surface-2: #1c1b29;
+  --field: #10101a;
+  --line: #2b2a3b;
+  --prompt-border: #3b3350;
+  --text: #f0eef9;
+  --muted: #a5a0b6;
+  --accent: #b49cff;
+  --accent-fill: #9c7df5;
+  --accent-fill-hover: #b197fa;
+  --accent-ink: #191024;
+  --purple-surface: #28213d;
+  --nav-active-text: #decfff;
+  --nav-active-bg: #29203e;
+  --nav-active-border: #42305a;
+  --hover-surface: #ffffff08;
+  --btn-sec-bg: #252335;
+  --btn-sec-border: #383348;
+  --btn-sec-hover: #332c44;
+  --btn-quiet-text: #d8cbed;
+  --btn-danger-bg: #3b2534;
+  --btn-danger-border: #633347;
+  --btn-danger-text: #ffc3ce;
+  --btn-danger-hover: #512b3e;
+  --green: #71d8aa;
+  --green-bg: #1e302b;
+  --green-border: #31574b;
+  --red: #ff9cae;
+  --red-bg: #3c2430;
+  --red-border: #66394b;
+  --amber: #f4c482;
+  --amber-bg: #362c24;
+  --amber-border: #5c4631;
+  --toggle-bg: #333043;
+  --toggle-border: #4c4665;
+  --toggle-knob: #e9dffc;
+  --stage-bg: #10101a;
+  --stage-glow: #30265a64;
+  --stage-grid: #ffffff07;
+  --poster-shadow: #08071080;
+}
+
+:root[data-theme="light"] {
+  color: #1f1a2d;
+  background: #f5f3fa;
+  color-scheme: light;
+  --canvas: #f5f3fa;
+  --aside: #ffffff;
+  --panel: #ffffff;
+  --surface-2: #f7f5fc;
+  --field: #faf9fd;
+  --line: #e2dced;
+  --prompt-border: #cbbce3;
+  --text: #1f1a2d;
+  --muted: #645c78;
+  --accent: #6838cf;
+  --accent-fill: #703bd4;
+  --accent-fill-hover: #5e2ec0;
+  --accent-ink: #ffffff;
+  --purple-surface: #eee6fc;
+  --nav-active-text: #5627b6;
+  --nav-active-bg: #efe8fd;
+  --nav-active-border: #d5c2f7;
+  --hover-surface: #703bd40d;
+  --btn-sec-bg: #f1edf9;
+  --btn-sec-border: #dcd4ea;
+  --btn-sec-hover: #e6def5;
+  --btn-quiet-text: #453a5d;
+  --btn-danger-bg: #fdecef;
+  --btn-danger-border: #f3bcc7;
+  --btn-danger-text: #9f1c3a;
+  --btn-danger-hover: #fad8de;
+  --green: #146c43;
+  --green-bg: #e7f6ee;
+  --green-border: #b3e1c9;
+  --red: #b42343;
+  --red-bg: #fdecef;
+  --red-border: #f3c1cb;
+  --amber: #99580b;
+  --amber-bg: #fef4e6;
+  --amber-border: #f3d2a4;
+  --toggle-bg: #d9d3e6;
+  --toggle-border: #c1b7d4;
+  --toggle-knob: #ffffff;
+  --stage-bg: #efecf7;
+  --stage-glow: #b79df63b;
+  --stage-grid: #5a3ea60c;
+  --poster-shadow: #311d5c26;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; background: var(--canvas); color: var(--text); }
+button, input, textarea, select { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; }
+button:disabled { cursor: default; }
+a { color: var(--accent); text-decoration: none; }
+h1, h2, h3, p { margin: 0; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+::selection { color: white; background: #6442a5; }

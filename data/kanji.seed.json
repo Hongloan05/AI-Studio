@@ -1,0 +1,3976 @@
+[
+  {
+    "id": "reference-1",
+    "lesson": 5,
+    "kanji": "森",
+    "reading": "もり",
+    "meaning": "Rừng",
+    "characters": [
+      "森"
+    ],
+    "strokeCount": 12
+  },
+  {
+    "id": "reference-2",
+    "lesson": 5,
+    "kanji": "島",
+    "reading": "しま",
+    "meaning": "Đảo",
+    "characters": [
+      "島"
+    ],
+    "strokeCount": 10
+  },
+  {
+    "id": "reference-3",
+    "lesson": 5,
+    "kanji": "自然",
+    "reading": "しぜん",
+    "meaning": "Tự nhiên, thiên nhiên",
+    "characters": [
+      "自",
+      "然"
+    ],
+    "strokeCount": 18
+  },
+  {
+    "id": "reference-4",
+    "lesson": 5,
+    "kanji": "全然",
+    "reading": "ぜんぜん",
+    "meaning": "Hoàn toàn",
+    "characters": [
+      "全",
+      "然"
+    ],
+    "strokeCount": 18
+  },
+  {
+    "id": "reference-5",
+    "lesson": 5,
+    "kanji": "船",
+    "reading": "ふね",
+    "meaning": "Con thuyền",
+    "characters": [
+      "船"
+    ],
+    "strokeCount": 11
+  },
+  {
+    "id": "reference-6",
+    "lesson": 5,
+    "kanji": "暑い",
+    "reading": "あつい",
+    "meaning": "Nóng",
+    "characters": [
+      "暑",
+      "い"
+    ],
+    "strokeCount": 12
+  },
+  {
+    "id": "reference-7",
+    "lesson": 5,
+    "kanji": "暑中",
+    "reading": "しょちゅう",
+    "meaning": "Giữa hè",
+    "characters": [
+      "暑",
+      "中"
+    ],
+    "strokeCount": 16
+  },
+  {
+    "id": "reference-8",
+    "lesson": 5,
+    "kanji": "帰ります",
+    "reading": "かえります",
+    "meaning": "trở về",
+    "characters": [
+      "帰",
+      "り",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 10
+  },
+  {
+    "id": "reference-9",
+    "lesson": 5,
+    "kanji": "帰国",
+    "reading": "きこく",
+    "meaning": "Về nước",
+    "characters": [
+      "帰",
+      "国"
+    ],
+    "strokeCount": 18
+  },
+  {
+    "id": "reference-10",
+    "lesson": 5,
+    "kanji": "予定",
+    "reading": "よてい",
+    "meaning": "Dự định",
+    "characters": [
+      "予",
+      "定"
+    ],
+    "strokeCount": 12
+  },
+  {
+    "id": "reference-11",
+    "lesson": 5,
+    "kanji": "予算",
+    "reading": "よさん",
+    "meaning": "Dự toán",
+    "characters": [
+      "予",
+      "算"
+    ],
+    "strokeCount": 18
+  },
+  {
+    "id": "reference-12",
+    "lesson": 5,
+    "kanji": "予約",
+    "reading": "よやく",
+    "meaning": "Đặt trước",
+    "characters": [
+      "予",
+      "約"
+    ],
+    "strokeCount": 13
+  },
+  {
+    "id": "reference-13",
+    "lesson": 5,
+    "kanji": "約束",
+    "reading": "やくそく",
+    "meaning": "Lời hứa, cuộc hẹn",
+    "characters": [
+      "約",
+      "束"
+    ],
+    "strokeCount": 16
+  },
+  {
+    "id": "reference-14",
+    "lesson": 5,
+    "kanji": "運",
+    "reading": "うん",
+    "meaning": "Vận mệnh",
+    "characters": [
+      "運"
+    ],
+    "strokeCount": 12
+  },
+  {
+    "id": "reference-15",
+    "lesson": 5,
+    "kanji": "運動",
+    "reading": "うんどう",
+    "meaning": "Vận động",
+    "characters": [
+      "運",
+      "動"
+    ],
+    "strokeCount": 23
+  },
+  {
+    "id": "reference-16",
+    "lesson": 5,
+    "kanji": "転びます",
+    "reading": "ころびます",
+    "meaning": "Ngã",
+    "characters": [
+      "転",
+      "び",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 11
+  },
+  {
+    "id": "reference-17",
+    "lesson": 5,
+    "kanji": "運転します",
+    "reading": "うんてんします",
+    "meaning": "Lái xe",
+    "characters": [
+      "運",
+      "転",
+      "し",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 23
+  },
+  {
+    "id": "reference-18",
+    "lesson": 5,
+    "kanji": "運転手",
+    "reading": "うんてんしゅ",
+    "meaning": "Tài xế",
+    "characters": [
+      "運",
+      "転",
+      "手"
+    ],
+    "strokeCount": 27
+  },
+  {
+    "id": "reference-19",
+    "lesson": 5,
+    "kanji": "自転車",
+    "reading": "じてんしゃ",
+    "meaning": "Xe đạp",
+    "characters": [
+      "自",
+      "転",
+      "車"
+    ],
+    "strokeCount": 24
+  },
+  {
+    "id": "reference-20",
+    "lesson": 6,
+    "kanji": "観ます",
+    "reading": "みます",
+    "meaning": "Xem (quan sát)",
+    "characters": [
+      "観",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 18
+  },
+  {
+    "id": "reference-21",
+    "lesson": 6,
+    "kanji": "観光地",
+    "reading": "かんこうち",
+    "meaning": "Địa điểm du lịch",
+    "characters": [
+      "観",
+      "光",
+      "地"
+    ],
+    "strokeCount": 30
+  },
+  {
+    "id": "reference-22",
+    "lesson": 6,
+    "kanji": "光ります",
+    "reading": "ひかります",
+    "meaning": "Tỏa sáng",
+    "characters": [
+      "光",
+      "り",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 6
+  },
+  {
+    "id": "reference-23",
+    "lesson": 6,
+    "kanji": "光",
+    "reading": "ひかり",
+    "meaning": "Ánh sáng",
+    "characters": [
+      "光"
+    ],
+    "strokeCount": 6
+  },
+  {
+    "id": "reference-24",
+    "lesson": 6,
+    "kanji": "観光",
+    "reading": "かんこう",
+    "meaning": "Tham quan, du lịch",
+    "characters": [
+      "観",
+      "光"
+    ],
+    "strokeCount": 24
+  },
+  {
+    "id": "reference-25",
+    "lesson": 6,
+    "kanji": "男性",
+    "reading": "だんせい",
+    "meaning": "Nam giới",
+    "characters": [
+      "男",
+      "性"
+    ],
+    "strokeCount": 15
+  },
+  {
+    "id": "reference-26",
+    "lesson": 6,
+    "kanji": "女性",
+    "reading": "じょせい",
+    "meaning": "Nữ giới",
+    "characters": [
+      "女",
+      "性"
+    ],
+    "strokeCount": 11
+  },
+  {
+    "id": "reference-27",
+    "lesson": 6,
+    "kanji": "性格",
+    "reading": "せいかく",
+    "meaning": "Tính cách",
+    "characters": [
+      "性",
+      "格"
+    ],
+    "strokeCount": 18
+  },
+  {
+    "id": "reference-28",
+    "lesson": 6,
+    "kanji": "動きます",
+    "reading": "うごきます",
+    "meaning": "Chuyển động",
+    "characters": [
+      "動",
+      "き",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 11
+  },
+  {
+    "id": "reference-29",
+    "lesson": 6,
+    "kanji": "活動",
+    "reading": "かつどう",
+    "meaning": "Hoạt động",
+    "characters": [
+      "活",
+      "動"
+    ],
+    "strokeCount": 20
+  },
+  {
+    "id": "reference-30",
+    "lesson": 6,
+    "kanji": "運動会",
+    "reading": "うんどうかい",
+    "meaning": "Hội thao",
+    "characters": [
+      "運",
+      "動",
+      "会"
+    ],
+    "strokeCount": 29
+  },
+  {
+    "id": "reference-31",
+    "lesson": 6,
+    "kanji": "動作",
+    "reading": "どうさ",
+    "meaning": "Động tác",
+    "characters": [
+      "動",
+      "作"
+    ],
+    "strokeCount": 18
+  },
+  {
+    "id": "reference-32",
+    "lesson": 6,
+    "kanji": "動物",
+    "reading": "どうぶつ",
+    "meaning": "Động vật",
+    "characters": [
+      "動",
+      "物"
+    ],
+    "strokeCount": 19
+  },
+  {
+    "id": "reference-33",
+    "lesson": 6,
+    "kanji": "動物園",
+    "reading": "どうぶつえん",
+    "meaning": "Sở thú",
+    "characters": [
+      "動",
+      "物",
+      "園"
+    ],
+    "strokeCount": 32
+  },
+  {
+    "id": "reference-34",
+    "lesson": 6,
+    "kanji": "料金",
+    "reading": "りょうきん",
+    "meaning": "Tiền phí",
+    "characters": [
+      "料",
+      "金"
+    ],
+    "strokeCount": 18
+  },
+  {
+    "id": "reference-35",
+    "lesson": 6,
+    "kanji": "入場料",
+    "reading": "にゅうじょうりょう",
+    "meaning": "Phí vào cửa",
+    "characters": [
+      "入",
+      "場",
+      "料"
+    ],
+    "strokeCount": 24
+  },
+  {
+    "id": "reference-36",
+    "lesson": 6,
+    "kanji": "無料",
+    "reading": "むりょう",
+    "meaning": "Miễn phí",
+    "characters": [
+      "無",
+      "料"
+    ],
+    "strokeCount": 22
+  },
+  {
+    "id": "reference-37",
+    "lesson": 6,
+    "kanji": "無い",
+    "reading": "ない",
+    "meaning": "Không có",
+    "characters": [
+      "無",
+      "い"
+    ],
+    "strokeCount": 12
+  },
+  {
+    "id": "reference-38",
+    "lesson": 6,
+    "kanji": "無口",
+    "reading": "むぐち",
+    "meaning": "Ít nói",
+    "characters": [
+      "無",
+      "口"
+    ],
+    "strokeCount": 15
+  },
+  {
+    "id": "reference-39",
+    "lesson": 6,
+    "kanji": "明るい",
+    "reading": "あかるい",
+    "meaning": "Sáng sủa",
+    "characters": [
+      "明",
+      "る",
+      "い"
+    ],
+    "strokeCount": 8
+  },
+  {
+    "id": "reference-40",
+    "lesson": 6,
+    "kanji": "明日",
+    "reading": "あした",
+    "meaning": "Ngày mai",
+    "characters": [
+      "明",
+      "日"
+    ],
+    "strokeCount": 12
+  },
+  {
+    "id": "reference-41",
+    "lesson": 6,
+    "kanji": "説明",
+    "reading": "せつめい",
+    "meaning": "Giải thích",
+    "characters": [
+      "説",
+      "明"
+    ],
+    "strokeCount": 22
+  },
+  {
+    "id": "reference-42",
+    "lesson": 6,
+    "kanji": "便利",
+    "reading": "べんり",
+    "meaning": "Tiện lợi",
+    "characters": [
+      "便",
+      "利"
+    ],
+    "strokeCount": 16
+  },
+  {
+    "id": "reference-43",
+    "lesson": 6,
+    "kanji": "不便",
+    "reading": "ふべん",
+    "meaning": "Bất tiện",
+    "characters": [
+      "不",
+      "便"
+    ],
+    "strokeCount": 13
+  },
+  {
+    "id": "reference-44",
+    "lesson": 6,
+    "kanji": "利用",
+    "reading": "りよう",
+    "meaning": "Tận dụng",
+    "characters": [
+      "利",
+      "用"
+    ],
+    "strokeCount": 12
+  },
+  {
+    "id": "reference-45",
+    "lesson": 7,
+    "kanji": "受けます",
+    "reading": "うけます",
+    "meaning": "Tiếp nhận, tham dự",
+    "characters": [
+      "受",
+      "け",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 8
+  },
+  {
+    "id": "reference-46",
+    "lesson": 7,
+    "kanji": "受かります",
+    "reading": "うかります",
+    "meaning": "Đỗ",
+    "characters": [
+      "受",
+      "か",
+      "り",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 8
+  },
+  {
+    "id": "reference-47",
+    "lesson": 7,
+    "kanji": "付けます",
+    "reading": "つけます",
+    "meaning": "Gắn vào, thêm vào",
+    "characters": [
+      "付",
+      "け",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 5
+  },
+  {
+    "id": "reference-48",
+    "lesson": 7,
+    "kanji": "受付",
+    "reading": "うけつけ",
+    "meaning": "Quầy lễ tân",
+    "characters": [
+      "受",
+      "付"
+    ],
+    "strokeCount": 13
+  },
+  {
+    "id": "reference-49",
+    "lesson": 7,
+    "kanji": "広い",
+    "reading": "ひろい",
+    "meaning": "Rộng",
+    "characters": [
+      "広",
+      "い"
+    ],
+    "strokeCount": 5
+  },
+  {
+    "id": "reference-50",
+    "lesson": 7,
+    "kanji": "広げます",
+    "reading": "ひろげます",
+    "meaning": "Mở rộng",
+    "characters": [
+      "広",
+      "げ",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 5
+  },
+  {
+    "id": "reference-51",
+    "lesson": 7,
+    "kanji": "広がります",
+    "reading": "ひろがります",
+    "meaning": "Rộng ra, được mở rộng ra",
+    "characters": [
+      "広",
+      "が",
+      "り",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 5
+  },
+  {
+    "id": "reference-52",
+    "lesson": 7,
+    "kanji": "広告",
+    "reading": "こうこく",
+    "meaning": "Quảng cáo",
+    "characters": [
+      "広",
+      "告"
+    ],
+    "strokeCount": 12
+  },
+  {
+    "id": "reference-53",
+    "lesson": 7,
+    "kanji": "公園",
+    "reading": "こうえん",
+    "meaning": "Công viên",
+    "characters": [
+      "公",
+      "園"
+    ],
+    "strokeCount": 17
+  },
+  {
+    "id": "reference-54",
+    "lesson": 7,
+    "kanji": "広場",
+    "reading": "ひろば",
+    "meaning": "Quảng trường",
+    "characters": [
+      "広",
+      "場"
+    ],
+    "strokeCount": 17
+  },
+  {
+    "id": "reference-55",
+    "lesson": 7,
+    "kanji": "会場",
+    "reading": "かいじょう",
+    "meaning": "Hội trường",
+    "characters": [
+      "会",
+      "場"
+    ],
+    "strokeCount": 18
+  },
+  {
+    "id": "reference-56",
+    "lesson": 7,
+    "kanji": "場所",
+    "reading": "ばしょ",
+    "meaning": "Địa điểm",
+    "characters": [
+      "場",
+      "所"
+    ],
+    "strokeCount": 20
+  },
+  {
+    "id": "reference-57",
+    "lesson": 7,
+    "kanji": "工場",
+    "reading": "こうじょう",
+    "meaning": "Nhà máy",
+    "characters": [
+      "工",
+      "場"
+    ],
+    "strokeCount": 15
+  },
+  {
+    "id": "reference-58",
+    "lesson": 7,
+    "kanji": "問います",
+    "reading": "といます",
+    "meaning": "Hỏi",
+    "characters": [
+      "問",
+      "い",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 11
+  },
+  {
+    "id": "reference-59",
+    "lesson": 7,
+    "kanji": "質問",
+    "reading": "しつもん",
+    "meaning": "Câu hỏi",
+    "characters": [
+      "質",
+      "問"
+    ],
+    "strokeCount": 26
+  },
+  {
+    "id": "reference-60",
+    "lesson": 7,
+    "kanji": "宿題",
+    "reading": "しゅくだい",
+    "meaning": "Bài tập",
+    "characters": [
+      "宿",
+      "題"
+    ],
+    "strokeCount": 29
+  },
+  {
+    "id": "reference-61",
+    "lesson": 7,
+    "kanji": "問題",
+    "reading": "もんだい",
+    "meaning": "Vấn đề, câu hỏi",
+    "characters": [
+      "問",
+      "題"
+    ],
+    "strokeCount": 29
+  },
+  {
+    "id": "reference-62",
+    "lesson": 7,
+    "kanji": "同じ",
+    "reading": "おなじ",
+    "meaning": "Giống nhau",
+    "characters": [
+      "同",
+      "じ"
+    ],
+    "strokeCount": 6
+  },
+  {
+    "id": "reference-63",
+    "lesson": 7,
+    "kanji": "同意",
+    "reading": "どうい",
+    "meaning": "Đồng ý",
+    "characters": [
+      "同",
+      "意"
+    ],
+    "strokeCount": 19
+  },
+  {
+    "id": "reference-64",
+    "lesson": 7,
+    "kanji": "集めます",
+    "reading": "あつめます",
+    "meaning": "Tập hợp lại, tập trung lại, sưu tầm",
+    "characters": [
+      "集",
+      "め",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 12
+  },
+  {
+    "id": "reference-65",
+    "lesson": 7,
+    "kanji": "集まります",
+    "reading": "あつまります",
+    "meaning": "Tụ họp, tập trung",
+    "characters": [
+      "集",
+      "ま",
+      "り",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 12
+  },
+  {
+    "id": "reference-66",
+    "lesson": 7,
+    "kanji": "募集",
+    "reading": "ぼしゅう",
+    "meaning": "Tuyển dụng",
+    "characters": [
+      "募",
+      "集"
+    ],
+    "strokeCount": 24
+  },
+  {
+    "id": "reference-67",
+    "lesson": 7,
+    "kanji": "集中します",
+    "reading": "しゅうちゅうします",
+    "meaning": "Tập trung",
+    "characters": [
+      "集",
+      "中",
+      "し",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 16
+  },
+  {
+    "id": "reference-68",
+    "lesson": 7,
+    "kanji": "始めます",
+    "reading": "はじめます",
+    "meaning": "Bắt đầu",
+    "characters": [
+      "始",
+      "め",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 8
+  },
+  {
+    "id": "reference-69",
+    "lesson": 7,
+    "kanji": "始まります",
+    "reading": "はじまります",
+    "meaning": "Được bắt đầu",
+    "characters": [
+      "始",
+      "ま",
+      "り",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 8
+  },
+  {
+    "id": "reference-70",
+    "lesson": 7,
+    "kanji": "年始",
+    "reading": "ねんし",
+    "meaning": "Đầu năm",
+    "characters": [
+      "年",
+      "始"
+    ],
+    "strokeCount": 14
+  },
+  {
+    "id": "reference-71",
+    "lesson": 7,
+    "kanji": "終わります",
+    "reading": "おわります",
+    "meaning": "Kết thúc",
+    "characters": [
+      "終",
+      "わ",
+      "り",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 11
+  },
+  {
+    "id": "reference-72",
+    "lesson": 7,
+    "kanji": "終了",
+    "reading": "しゅうりょう",
+    "meaning": "Kết thúc, hoàn thành",
+    "characters": [
+      "終",
+      "了"
+    ],
+    "strokeCount": 13
+  },
+  {
+    "id": "reference-73",
+    "lesson": 7,
+    "kanji": "止めます",
+    "reading": "とめます",
+    "meaning": "Dừng lại",
+    "characters": [
+      "止",
+      "め",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 4
+  },
+  {
+    "id": "reference-74",
+    "lesson": 7,
+    "kanji": "止まります",
+    "reading": "とまります",
+    "meaning": "Dừng lại",
+    "characters": [
+      "止",
+      "ま",
+      "り",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 4
+  },
+  {
+    "id": "reference-75",
+    "lesson": 7,
+    "kanji": "中止",
+    "reading": "ちゅうし",
+    "meaning": "Dừng, hủy bỏ",
+    "characters": [
+      "中",
+      "止"
+    ],
+    "strokeCount": 8
+  },
+  {
+    "id": "reference-76",
+    "lesson": 7,
+    "kanji": "禁止",
+    "reading": "きんし",
+    "meaning": "Cấm",
+    "characters": [
+      "禁",
+      "止"
+    ],
+    "strokeCount": 17
+  },
+  {
+    "id": "reference-77",
+    "lesson": 7,
+    "kanji": "教えます",
+    "reading": "おしえます",
+    "meaning": "Dạy, chỉ bảo",
+    "characters": [
+      "教",
+      "え",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 11
+  },
+  {
+    "id": "reference-78",
+    "lesson": 7,
+    "kanji": "教わります",
+    "reading": "おそわります",
+    "meaning": "Được chỉ dạy",
+    "characters": [
+      "教",
+      "わ",
+      "り",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 11
+  },
+  {
+    "id": "reference-79",
+    "lesson": 7,
+    "kanji": "教師",
+    "reading": "きょうし",
+    "meaning": "Giáo viên",
+    "characters": [
+      "教",
+      "師"
+    ],
+    "strokeCount": 21
+  },
+  {
+    "id": "reference-80",
+    "lesson": 7,
+    "kanji": "教会",
+    "reading": "きょうかい",
+    "meaning": "Nhà thờ",
+    "characters": [
+      "教",
+      "会"
+    ],
+    "strokeCount": 17
+  },
+  {
+    "id": "reference-81",
+    "lesson": 7,
+    "kanji": "仏教",
+    "reading": "ぶっきょう",
+    "meaning": "Phật giáo",
+    "characters": [
+      "仏",
+      "教"
+    ],
+    "strokeCount": 15
+  },
+  {
+    "id": "reference-82",
+    "lesson": 8,
+    "kanji": "祭り",
+    "reading": "まつり",
+    "meaning": "Lễ hội",
+    "characters": [
+      "祭",
+      "り"
+    ],
+    "strokeCount": 11
+  },
+  {
+    "id": "reference-83",
+    "lesson": 8,
+    "kanji": "参ります",
+    "reading": "まいります",
+    "meaning": "Thăm, đi đến",
+    "characters": [
+      "参",
+      "り",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 8
+  },
+  {
+    "id": "reference-84",
+    "lesson": 8,
+    "kanji": "参加します",
+    "reading": "さんかします",
+    "meaning": "Tham gia",
+    "characters": [
+      "参",
+      "加",
+      "し",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 13
+  },
+  {
+    "id": "reference-85",
+    "lesson": 8,
+    "kanji": "若者",
+    "reading": "わかもの",
+    "meaning": "Người trẻ",
+    "characters": [
+      "若",
+      "者"
+    ],
+    "strokeCount": 16
+  },
+  {
+    "id": "reference-86",
+    "lesson": 8,
+    "kanji": "参加者",
+    "reading": "さんかしゃ",
+    "meaning": "Người tham gia",
+    "characters": [
+      "参",
+      "加",
+      "者"
+    ],
+    "strokeCount": 21
+  },
+  {
+    "id": "reference-87",
+    "lesson": 8,
+    "kanji": "研究者",
+    "reading": "けんきゅうしゃ",
+    "meaning": "Nhà nghiên cứu",
+    "characters": [
+      "研",
+      "究",
+      "者"
+    ],
+    "strokeCount": 24
+  },
+  {
+    "id": "reference-88",
+    "lesson": 8,
+    "kanji": "急ぎます",
+    "reading": "いそぎます",
+    "meaning": "Vội, gấp",
+    "characters": [
+      "急",
+      "ぎ",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 9
+  },
+  {
+    "id": "reference-89",
+    "lesson": 8,
+    "kanji": "救急車",
+    "reading": "きゅうきゅうしゃ",
+    "meaning": "Xe cấp cứu",
+    "characters": [
+      "救",
+      "急",
+      "車"
+    ],
+    "strokeCount": 27
+  },
+  {
+    "id": "reference-90",
+    "lesson": 8,
+    "kanji": "決めます",
+    "reading": "きめます",
+    "meaning": "Quyết định",
+    "characters": [
+      "決",
+      "め",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 7
+  },
+  {
+    "id": "reference-91",
+    "lesson": 8,
+    "kanji": "決意",
+    "reading": "けつい",
+    "meaning": "Ý chí",
+    "characters": [
+      "決",
+      "意"
+    ],
+    "strokeCount": 20
+  },
+  {
+    "id": "reference-92",
+    "lesson": 8,
+    "kanji": "決心",
+    "reading": "けっしん",
+    "meaning": "Quyết tâm",
+    "characters": [
+      "決",
+      "心"
+    ],
+    "strokeCount": 11
+  },
+  {
+    "id": "reference-93",
+    "lesson": 8,
+    "kanji": "知ります",
+    "reading": "しります",
+    "meaning": "Biết",
+    "characters": [
+      "知",
+      "り",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 8
+  },
+  {
+    "id": "reference-94",
+    "lesson": 8,
+    "kanji": "お知らせ",
+    "reading": "おしらせ",
+    "meaning": "Thông báo",
+    "characters": [
+      "お",
+      "知",
+      "ら",
+      "せ"
+    ],
+    "strokeCount": 8
+  },
+  {
+    "id": "reference-95",
+    "lesson": 8,
+    "kanji": "知識",
+    "reading": "ちしき",
+    "meaning": "Kiến thức",
+    "characters": [
+      "知",
+      "識"
+    ],
+    "strokeCount": 27
+  },
+  {
+    "id": "reference-96",
+    "lesson": 8,
+    "kanji": "知り合い",
+    "reading": "しりあい",
+    "meaning": "Người quen",
+    "characters": [
+      "知",
+      "り",
+      "合",
+      "い"
+    ],
+    "strokeCount": 14
+  },
+  {
+    "id": "reference-97",
+    "lesson": 9,
+    "kanji": "正月",
+    "reading": "しょうがつ",
+    "meaning": "Tết",
+    "characters": [
+      "正",
+      "月"
+    ],
+    "strokeCount": 9
+  },
+  {
+    "id": "reference-98",
+    "lesson": 9,
+    "kanji": "正しい",
+    "reading": "ただしい",
+    "meaning": "Đúng",
+    "characters": [
+      "正",
+      "し",
+      "い"
+    ],
+    "strokeCount": 5
+  },
+  {
+    "id": "reference-99",
+    "lesson": 9,
+    "kanji": "正解",
+    "reading": "せいかい",
+    "meaning": "Chính xác",
+    "characters": [
+      "正",
+      "解"
+    ],
+    "strokeCount": 18
+  },
+  {
+    "id": "reference-100",
+    "lesson": 9,
+    "kanji": "正社員",
+    "reading": "せいしゃいん",
+    "meaning": "Nhân viên chính thức",
+    "characters": [
+      "正",
+      "社",
+      "員"
+    ],
+    "strokeCount": 22
+  },
+  {
+    "id": "reference-101",
+    "lesson": 9,
+    "kanji": "週末",
+    "reading": "しゅうまつ",
+    "meaning": "Cuối tuần",
+    "characters": [
+      "週",
+      "末"
+    ],
+    "strokeCount": 16
+  },
+  {
+    "id": "reference-102",
+    "lesson": 9,
+    "kanji": "年末",
+    "reading": "ねんまつ",
+    "meaning": "Cuối năm",
+    "characters": [
+      "年",
+      "末"
+    ],
+    "strokeCount": 11
+  },
+  {
+    "id": "reference-103",
+    "lesson": 9,
+    "kanji": "父親",
+    "reading": "ちちおや",
+    "meaning": "Bố",
+    "characters": [
+      "父",
+      "親"
+    ],
+    "strokeCount": 20
+  },
+  {
+    "id": "reference-104",
+    "lesson": 9,
+    "kanji": "母親",
+    "reading": "ははおや",
+    "meaning": "Mẹ",
+    "characters": [
+      "母",
+      "親"
+    ],
+    "strokeCount": 21
+  },
+  {
+    "id": "reference-105",
+    "lesson": 9,
+    "kanji": "両親",
+    "reading": "りょうしん",
+    "meaning": "Bố mẹ",
+    "characters": [
+      "両",
+      "親"
+    ],
+    "strokeCount": 22
+  },
+  {
+    "id": "reference-106",
+    "lesson": 9,
+    "kanji": "親しい",
+    "reading": "したしい",
+    "meaning": "Thân thiện, thân thiết, gần gũi",
+    "characters": [
+      "親",
+      "し",
+      "い"
+    ],
+    "strokeCount": 16
+  },
+  {
+    "id": "reference-107",
+    "lesson": 9,
+    "kanji": "親切",
+    "reading": "しんせつ",
+    "meaning": "Tốt bụng",
+    "characters": [
+      "親",
+      "切"
+    ],
+    "strokeCount": 20
+  },
+  {
+    "id": "reference-108",
+    "lesson": 9,
+    "kanji": "忙しい",
+    "reading": "いそがしい",
+    "meaning": "Bận rộn",
+    "characters": [
+      "忙",
+      "し",
+      "い"
+    ],
+    "strokeCount": 6
+  },
+  {
+    "id": "reference-109",
+    "lesson": 9,
+    "kanji": "特に",
+    "reading": "とくに",
+    "meaning": "Đặc biệt là ~",
+    "characters": [
+      "特",
+      "に"
+    ],
+    "strokeCount": 10
+  },
+  {
+    "id": "reference-110",
+    "lesson": 9,
+    "kanji": "別れます",
+    "reading": "わかれます",
+    "meaning": "Chia tay",
+    "characters": [
+      "別",
+      "れ",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 7
+  },
+  {
+    "id": "reference-111",
+    "lesson": 9,
+    "kanji": "特別",
+    "reading": "とくべつ",
+    "meaning": "Đặc biệt",
+    "characters": [
+      "特",
+      "別"
+    ],
+    "strokeCount": 17
+  },
+  {
+    "id": "reference-112",
+    "lesson": 9,
+    "kanji": "喜びます",
+    "reading": "よろこびます",
+    "meaning": "Hạnh phúc, vui sướng",
+    "characters": [
+      "喜",
+      "び",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 12
+  },
+  {
+    "id": "reference-113",
+    "lesson": 10,
+    "kanji": "幸せ",
+    "reading": "しあわせ",
+    "meaning": "Hạnh phúc",
+    "characters": [
+      "幸",
+      "せ"
+    ],
+    "strokeCount": 8
+  },
+  {
+    "id": "reference-114",
+    "lesson": 10,
+    "kanji": "不幸",
+    "reading": "ふこう",
+    "meaning": "Bất hạnh",
+    "characters": [
+      "不",
+      "幸"
+    ],
+    "strokeCount": 12
+  },
+  {
+    "id": "reference-115",
+    "lesson": 10,
+    "kanji": "成人",
+    "reading": "せいじん",
+    "meaning": "Người trưởng thành",
+    "characters": [
+      "成",
+      "人"
+    ],
+    "strokeCount": 8
+  },
+  {
+    "id": "reference-116",
+    "lesson": 10,
+    "kanji": "成人式",
+    "reading": "せいじんしき",
+    "meaning": "Lễ trưởng thành",
+    "characters": [
+      "成",
+      "人",
+      "式"
+    ],
+    "strokeCount": 14
+  },
+  {
+    "id": "reference-117",
+    "lesson": 10,
+    "kanji": "成功",
+    "reading": "せいこう",
+    "meaning": "Thành công",
+    "characters": [
+      "成",
+      "功"
+    ],
+    "strokeCount": 11
+  },
+  {
+    "id": "reference-118",
+    "lesson": 10,
+    "kanji": "成長",
+    "reading": "せいちょう",
+    "meaning": "Trưởng thành, phát triển",
+    "characters": [
+      "成",
+      "長"
+    ],
+    "strokeCount": 14
+  },
+  {
+    "id": "reference-119",
+    "lesson": 10,
+    "kanji": "事",
+    "reading": "こと",
+    "meaning": "Việc gì đó",
+    "characters": [
+      "事"
+    ],
+    "strokeCount": 8
+  },
+  {
+    "id": "reference-120",
+    "lesson": 10,
+    "kanji": "仕事",
+    "reading": "しごと",
+    "meaning": "Công việc",
+    "characters": [
+      "仕",
+      "事"
+    ],
+    "strokeCount": 13
+  },
+  {
+    "id": "reference-121",
+    "lesson": 10,
+    "kanji": "願い事",
+    "reading": "ねがいごと",
+    "meaning": "Điều ước",
+    "characters": [
+      "願",
+      "い",
+      "事"
+    ],
+    "strokeCount": 27
+  },
+  {
+    "id": "reference-122",
+    "lesson": 10,
+    "kanji": "合います",
+    "reading": "あいます",
+    "meaning": "Hợp",
+    "characters": [
+      "合",
+      "い",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 6
+  },
+  {
+    "id": "reference-123",
+    "lesson": 10,
+    "kanji": "合わせます",
+    "reading": "あわせます",
+    "meaning": "Hợp lại, hoà trộn lại",
+    "characters": [
+      "合",
+      "わ",
+      "せ",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 6
+  },
+  {
+    "id": "reference-124",
+    "lesson": 10,
+    "kanji": "合格",
+    "reading": "ごうかく",
+    "meaning": "Đỗ đạt",
+    "characters": [
+      "合",
+      "格"
+    ],
+    "strokeCount": 16
+  },
+  {
+    "id": "reference-125",
+    "lesson": 10,
+    "kanji": "試します",
+    "reading": "ためします",
+    "meaning": "Thử",
+    "characters": [
+      "試",
+      "し",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 13
+  },
+  {
+    "id": "reference-126",
+    "lesson": 10,
+    "kanji": "試合",
+    "reading": "しあい",
+    "meaning": "Trận đấu",
+    "characters": [
+      "試",
+      "合"
+    ],
+    "strokeCount": 19
+  },
+  {
+    "id": "reference-127",
+    "lesson": 10,
+    "kanji": "試験",
+    "reading": "しけん",
+    "meaning": "Kỳ thi",
+    "characters": [
+      "試",
+      "験"
+    ],
+    "strokeCount": 31
+  },
+  {
+    "id": "reference-128",
+    "lesson": 10,
+    "kanji": "経験",
+    "reading": "けいけん",
+    "meaning": "Kinh nghiệm",
+    "characters": [
+      "経",
+      "験"
+    ],
+    "strokeCount": 29
+  },
+  {
+    "id": "reference-129",
+    "lesson": 10,
+    "kanji": "式",
+    "reading": "しき",
+    "meaning": "Nghi lễ",
+    "characters": [
+      "式"
+    ],
+    "strokeCount": 6
+  },
+  {
+    "id": "reference-130",
+    "lesson": 10,
+    "kanji": "卒業式",
+    "reading": "そつぎょうしき",
+    "meaning": "Lễ tốt nghiệp",
+    "characters": [
+      "卒",
+      "業",
+      "式"
+    ],
+    "strokeCount": 27
+  },
+  {
+    "id": "reference-131",
+    "lesson": 10,
+    "kanji": "市場",
+    "reading": "いちば",
+    "meaning": "Chợ",
+    "characters": [
+      "市",
+      "場"
+    ],
+    "strokeCount": 17
+  },
+  {
+    "id": "reference-132",
+    "lesson": 10,
+    "kanji": "都市",
+    "reading": "とし",
+    "meaning": "Thành phố",
+    "characters": [
+      "都",
+      "市"
+    ],
+    "strokeCount": 16
+  },
+  {
+    "id": "reference-133",
+    "lesson": 11,
+    "kanji": "商売",
+    "reading": "しょうばい",
+    "meaning": "Buôn bán",
+    "characters": [
+      "商",
+      "売"
+    ],
+    "strokeCount": 18
+  },
+  {
+    "id": "reference-134",
+    "lesson": 11,
+    "kanji": "品物",
+    "reading": "しなもの",
+    "meaning": "Hàng hoá",
+    "characters": [
+      "品",
+      "物"
+    ],
+    "strokeCount": 17
+  },
+  {
+    "id": "reference-135",
+    "lesson": 11,
+    "kanji": "商品",
+    "reading": "しょうひん",
+    "meaning": "Sản phẩm, hàng hoá",
+    "characters": [
+      "商",
+      "品"
+    ],
+    "strokeCount": 20
+  },
+  {
+    "id": "reference-136",
+    "lesson": 11,
+    "kanji": "電気製品",
+    "reading": "でんきせいひん",
+    "meaning": "Đồ điện",
+    "characters": [
+      "電",
+      "気",
+      "製",
+      "品"
+    ],
+    "strokeCount": 42
+  },
+  {
+    "id": "reference-137",
+    "lesson": 11,
+    "kanji": "日本製",
+    "reading": "にほんせい",
+    "meaning": "Sản xuất tại Nhật Bản",
+    "characters": [
+      "日",
+      "本",
+      "製"
+    ],
+    "strokeCount": 23
+  },
+  {
+    "id": "reference-138",
+    "lesson": 11,
+    "kanji": "作製",
+    "reading": "さくせい",
+    "meaning": "Sự sản xuất; sự chế tác",
+    "characters": [
+      "作",
+      "製"
+    ],
+    "strokeCount": 21
+  },
+  {
+    "id": "reference-139",
+    "lesson": 11,
+    "kanji": "そうじ機",
+    "reading": "そうじき",
+    "meaning": "Máy hút bụi",
+    "characters": [
+      "そ",
+      "う",
+      "じ",
+      "機"
+    ],
+    "strokeCount": 16
+  },
+  {
+    "id": "reference-140",
+    "lesson": 11,
+    "kanji": "機能",
+    "reading": "きのう",
+    "meaning": "Chức năng",
+    "characters": [
+      "機",
+      "能"
+    ],
+    "strokeCount": 26
+  },
+  {
+    "id": "reference-141",
+    "lesson": 11,
+    "kanji": "ご機嫌",
+    "reading": "ごきげん",
+    "meaning": "Tâm trạng, sức khỏe (kính ngữ)",
+    "characters": [
+      "ご",
+      "機",
+      "嫌"
+    ],
+    "strokeCount": 29
+  },
+  {
+    "id": "reference-142",
+    "lesson": 11,
+    "kanji": "機会",
+    "reading": "きかい",
+    "meaning": "Cơ hội",
+    "characters": [
+      "機",
+      "会"
+    ],
+    "strokeCount": 22
+  },
+  {
+    "id": "reference-143",
+    "lesson": 11,
+    "kanji": "店員",
+    "reading": "てんいん",
+    "meaning": "Nhân viên cửa hàng",
+    "characters": [
+      "店",
+      "員"
+    ],
+    "strokeCount": 18
+  },
+  {
+    "id": "reference-144",
+    "lesson": 11,
+    "kanji": "会社員",
+    "reading": "かいしゃいん",
+    "meaning": "Nhân viên công ty",
+    "characters": [
+      "会",
+      "社",
+      "員"
+    ],
+    "strokeCount": 23
+  },
+  {
+    "id": "reference-145",
+    "lesson": 11,
+    "kanji": "銀行員",
+    "reading": "ぎんこういん",
+    "meaning": "Nhân viên ngân hàng",
+    "characters": [
+      "銀",
+      "行",
+      "員"
+    ],
+    "strokeCount": 30
+  },
+  {
+    "id": "reference-146",
+    "lesson": 11,
+    "kanji": "調べます",
+    "reading": "しらべます",
+    "meaning": "Tra cứu",
+    "characters": [
+      "調",
+      "べ",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 15
+  },
+  {
+    "id": "reference-147",
+    "lesson": 11,
+    "kanji": "体調",
+    "reading": "たいちょう",
+    "meaning": "Tình trạng cơ thể",
+    "characters": [
+      "体",
+      "調"
+    ],
+    "strokeCount": 22
+  },
+  {
+    "id": "reference-148",
+    "lesson": 11,
+    "kanji": "調味料",
+    "reading": "ちょうみりょう",
+    "meaning": "Gia vị",
+    "characters": [
+      "調",
+      "味",
+      "料"
+    ],
+    "strokeCount": 33
+  },
+  {
+    "id": "reference-149",
+    "lesson": 11,
+    "kanji": "子供用",
+    "reading": "こどもよう",
+    "meaning": "Dành cho trẻ con",
+    "characters": [
+      "子",
+      "供",
+      "用"
+    ],
+    "strokeCount": 16
+  },
+  {
+    "id": "reference-150",
+    "lesson": 11,
+    "kanji": "電子レンジ",
+    "reading": "でんしれんじ",
+    "meaning": "Lò vi sóng",
+    "characters": [
+      "電",
+      "子",
+      "レ",
+      "ン",
+      "ジ"
+    ],
+    "strokeCount": 16
+  },
+  {
+    "id": "reference-151",
+    "lesson": 11,
+    "kanji": "調子",
+    "reading": "ちょうし",
+    "meaning": "Tình trạng",
+    "characters": [
+      "調",
+      "子"
+    ],
+    "strokeCount": 18
+  },
+  {
+    "id": "reference-152",
+    "lesson": 11,
+    "kanji": "悪い",
+    "reading": "わるい",
+    "meaning": "Xấu",
+    "characters": [
+      "悪",
+      "い"
+    ],
+    "strokeCount": 11
+  },
+  {
+    "id": "reference-153",
+    "lesson": 11,
+    "kanji": "調子が悪い",
+    "reading": "ちょうしがわるい",
+    "meaning": "Hoạt động không tốt, trục trặc",
+    "characters": [
+      "調",
+      "子",
+      "が",
+      "悪",
+      "い"
+    ],
+    "strokeCount": 29
+  },
+  {
+    "id": "reference-154",
+    "lesson": 11,
+    "kanji": "悪魔",
+    "reading": "あくま",
+    "meaning": "Ác ma",
+    "characters": [
+      "悪",
+      "魔"
+    ],
+    "strokeCount": 32
+  },
+  {
+    "id": "reference-155",
+    "lesson": 11,
+    "kanji": "考えます",
+    "reading": "かんがえます",
+    "meaning": "Suy nghĩ",
+    "characters": [
+      "考",
+      "え",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 6
+  },
+  {
+    "id": "reference-156",
+    "lesson": 11,
+    "kanji": "考え",
+    "reading": "かんがえ",
+    "meaning": "Suy nghĩ",
+    "characters": [
+      "考",
+      "え"
+    ],
+    "strokeCount": 6
+  },
+  {
+    "id": "reference-157",
+    "lesson": 11,
+    "kanji": "参考にします",
+    "reading": "さんこうにします",
+    "meaning": "Tham khảo",
+    "characters": [
+      "参",
+      "考",
+      "に",
+      "し",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 14
+  },
+  {
+    "id": "reference-158",
+    "lesson": 12,
+    "kanji": "可能性",
+    "reading": "かのうせい",
+    "meaning": "Có khả năng",
+    "characters": [
+      "可",
+      "能",
+      "性"
+    ],
+    "strokeCount": 23
+  },
+  {
+    "id": "reference-159",
+    "lesson": 12,
+    "kanji": "機能",
+    "reading": "きのう",
+    "meaning": "Chức năng",
+    "characters": [
+      "機",
+      "能"
+    ],
+    "strokeCount": 26
+  },
+  {
+    "id": "reference-160",
+    "lesson": 12,
+    "kanji": "能力",
+    "reading": "のうりょく",
+    "meaning": "Năng lực",
+    "characters": [
+      "能",
+      "力"
+    ],
+    "strokeCount": 12
+  },
+  {
+    "id": "reference-161",
+    "lesson": 12,
+    "kanji": "省エネ",
+    "reading": "しょうえね",
+    "meaning": "Tiết kiệm năng lượng",
+    "characters": [
+      "省",
+      "エ",
+      "ネ"
+    ],
+    "strokeCount": 9
+  },
+  {
+    "id": "reference-162",
+    "lesson": 12,
+    "kanji": "反省します",
+    "reading": "はんせいします",
+    "meaning": "Kiểm điểm lại mình",
+    "characters": [
+      "反",
+      "省",
+      "し",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 13
+  },
+  {
+    "id": "reference-163",
+    "lesson": 12,
+    "kanji": "帰省",
+    "reading": "きせい",
+    "meaning": "Sự về quê hương",
+    "characters": [
+      "帰",
+      "省"
+    ],
+    "strokeCount": 19
+  },
+  {
+    "id": "reference-164",
+    "lesson": 12,
+    "kanji": "重い",
+    "reading": "おもい",
+    "meaning": "Nặng",
+    "characters": [
+      "重",
+      "い"
+    ],
+    "strokeCount": 9
+  },
+  {
+    "id": "reference-165",
+    "lesson": 12,
+    "kanji": "重要",
+    "reading": "じゅうよう",
+    "meaning": "Quan trọng",
+    "characters": [
+      "重",
+      "要"
+    ],
+    "strokeCount": 18
+  },
+  {
+    "id": "reference-166",
+    "lesson": 12,
+    "kanji": "体重",
+    "reading": "たいじゅう",
+    "meaning": "Cân nặng",
+    "characters": [
+      "体",
+      "重"
+    ],
+    "strokeCount": 16
+  },
+  {
+    "id": "reference-167",
+    "lesson": 12,
+    "kanji": "軽い",
+    "reading": "かるい",
+    "meaning": "Nhẹ",
+    "characters": [
+      "軽",
+      "い"
+    ],
+    "strokeCount": 12
+  },
+  {
+    "id": "reference-168",
+    "lesson": 12,
+    "kanji": "気軽",
+    "reading": "きがる",
+    "meaning": "Thoải mái, dễ chịu",
+    "characters": [
+      "気",
+      "軽"
+    ],
+    "strokeCount": 18
+  },
+  {
+    "id": "reference-169",
+    "lesson": 12,
+    "kanji": "静か",
+    "reading": "しずか",
+    "meaning": "Yên tĩnh",
+    "characters": [
+      "静",
+      "か"
+    ],
+    "strokeCount": 14
+  },
+  {
+    "id": "reference-170",
+    "lesson": 12,
+    "kanji": "冷静",
+    "reading": "れいせい",
+    "meaning": "Bình tĩnh, điềm tĩnh",
+    "characters": [
+      "冷",
+      "静"
+    ],
+    "strokeCount": 21
+  },
+  {
+    "id": "reference-171",
+    "lesson": 12,
+    "kanji": "早い",
+    "reading": "はやい",
+    "meaning": "Sớm",
+    "characters": [
+      "早",
+      "い"
+    ],
+    "strokeCount": 6
+  },
+  {
+    "id": "reference-172",
+    "lesson": 12,
+    "kanji": "洗います",
+    "reading": "あらいます",
+    "meaning": "Giặt",
+    "characters": [
+      "洗",
+      "い",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 9
+  },
+  {
+    "id": "reference-173",
+    "lesson": 12,
+    "kanji": "お手洗い",
+    "reading": "おてあらい",
+    "meaning": "Bồn; chậu rửa tay; nhà vệ sinh",
+    "characters": [
+      "お",
+      "手",
+      "洗",
+      "い"
+    ],
+    "strokeCount": 13
+  },
+  {
+    "id": "reference-174",
+    "lesson": 12,
+    "kanji": "洗濯します",
+    "reading": "せんたくします",
+    "meaning": "Giặt rũ",
+    "characters": [
+      "洗",
+      "濯",
+      "し",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 26
+  },
+  {
+    "id": "reference-175",
+    "lesson": 12,
+    "kanji": "満足",
+    "reading": "まんぞく",
+    "meaning": "Mãn nguyện",
+    "characters": [
+      "満",
+      "足"
+    ],
+    "strokeCount": 19
+  },
+  {
+    "id": "reference-176",
+    "lesson": 12,
+    "kanji": "不満",
+    "reading": "ふまん",
+    "meaning": "Bất mãn",
+    "characters": [
+      "不",
+      "満"
+    ],
+    "strokeCount": 16
+  },
+  {
+    "id": "reference-177",
+    "lesson": 13,
+    "kanji": "東京",
+    "reading": "とうきょう",
+    "meaning": "Thành phố Tokyo",
+    "characters": [
+      "東",
+      "京"
+    ],
+    "strokeCount": 16
+  },
+  {
+    "id": "reference-178",
+    "lesson": 13,
+    "kanji": "京都",
+    "reading": "きょうと",
+    "meaning": "Thành phố Kyoto",
+    "characters": [
+      "京",
+      "都"
+    ],
+    "strokeCount": 19
+  },
+  {
+    "id": "reference-179",
+    "lesson": 13,
+    "kanji": "神さま",
+    "reading": "かみさま",
+    "meaning": "Thần thánh",
+    "characters": [
+      "神",
+      "さ",
+      "ま"
+    ],
+    "strokeCount": 9
+  },
+  {
+    "id": "reference-180",
+    "lesson": 13,
+    "kanji": "精神",
+    "reading": "せいしん",
+    "meaning": "Thần kinh",
+    "characters": [
+      "精",
+      "神"
+    ],
+    "strokeCount": 23
+  },
+  {
+    "id": "reference-181",
+    "lesson": 13,
+    "kanji": "社長",
+    "reading": "しゃちょう",
+    "meaning": "Giám đốc",
+    "characters": [
+      "社",
+      "長"
+    ],
+    "strokeCount": 15
+  },
+  {
+    "id": "reference-182",
+    "lesson": 13,
+    "kanji": "入社",
+    "reading": "にゅうしゃ",
+    "meaning": "Việc vào công ty làm",
+    "characters": [
+      "入",
+      "社"
+    ],
+    "strokeCount": 9
+  },
+  {
+    "id": "reference-183",
+    "lesson": 13,
+    "kanji": "神社",
+    "reading": "じんじゃ",
+    "meaning": "Đền",
+    "characters": [
+      "神",
+      "社"
+    ],
+    "strokeCount": 16
+  },
+  {
+    "id": "reference-184",
+    "lesson": 13,
+    "kanji": "お寺",
+    "reading": "おてら",
+    "meaning": "Chùa",
+    "characters": [
+      "お",
+      "寺"
+    ],
+    "strokeCount": 6
+  },
+  {
+    "id": "reference-185",
+    "lesson": 13,
+    "kanji": "寺参り",
+    "reading": "てらまいり",
+    "meaning": "Việc viếng chùa",
+    "characters": [
+      "寺",
+      "参",
+      "り"
+    ],
+    "strokeCount": 14
+  },
+  {
+    "id": "reference-186",
+    "lesson": 13,
+    "kanji": "仏教",
+    "reading": "ぶっきょう",
+    "meaning": "Phật giáo",
+    "characters": [
+      "仏",
+      "教"
+    ],
+    "strokeCount": 15
+  },
+  {
+    "id": "reference-187",
+    "lesson": 13,
+    "kanji": "歴史",
+    "reading": "れきし",
+    "meaning": "Lịch sử",
+    "characters": [
+      "歴",
+      "史"
+    ],
+    "strokeCount": 19
+  },
+  {
+    "id": "reference-188",
+    "lesson": 13,
+    "kanji": "履歴書",
+    "reading": "りれきしょ",
+    "meaning": "Sơ yếu lý lịch",
+    "characters": [
+      "履",
+      "歴",
+      "書"
+    ],
+    "strokeCount": 39
+  },
+  {
+    "id": "reference-189",
+    "lesson": 13,
+    "kanji": "学歴",
+    "reading": "がくれき",
+    "meaning": "Học vấn",
+    "characters": [
+      "学",
+      "歴"
+    ],
+    "strokeCount": 22
+  },
+  {
+    "id": "reference-190",
+    "lesson": 13,
+    "kanji": "歴史的",
+    "reading": "れきしてき",
+    "meaning": "Mang tính lịch sử",
+    "characters": [
+      "歴",
+      "史",
+      "的"
+    ],
+    "strokeCount": 27
+  },
+  {
+    "id": "reference-191",
+    "lesson": 13,
+    "kanji": "世紀",
+    "reading": "せいき",
+    "meaning": "Thế kỷ",
+    "characters": [
+      "世",
+      "紀"
+    ],
+    "strokeCount": 14
+  },
+  {
+    "id": "reference-192",
+    "lesson": 13,
+    "kanji": "世の中",
+    "reading": "よのなか",
+    "meaning": "Trong thế giới này",
+    "characters": [
+      "世",
+      "の",
+      "中"
+    ],
+    "strokeCount": 9
+  },
+  {
+    "id": "reference-193",
+    "lesson": 13,
+    "kanji": "世代",
+    "reading": "せだい",
+    "meaning": "Thời đại",
+    "characters": [
+      "世",
+      "代"
+    ],
+    "strokeCount": 10
+  },
+  {
+    "id": "reference-194",
+    "lesson": 13,
+    "kanji": "世界",
+    "reading": "せかい",
+    "meaning": "Thế giới",
+    "characters": [
+      "世",
+      "界"
+    ],
+    "strokeCount": 14
+  },
+  {
+    "id": "reference-195",
+    "lesson": 13,
+    "kanji": "限界",
+    "reading": "げんかい",
+    "meaning": "Giới hạn",
+    "characters": [
+      "限",
+      "界"
+    ],
+    "strokeCount": 18
+  },
+  {
+    "id": "reference-196",
+    "lesson": 13,
+    "kanji": "心",
+    "reading": "こころ",
+    "meaning": "Trái tim, tấm lòng",
+    "characters": [
+      "心"
+    ],
+    "strokeCount": 4
+  },
+  {
+    "id": "reference-197",
+    "lesson": 13,
+    "kanji": "中心",
+    "reading": "ちゅうしん",
+    "meaning": "Trung tâm",
+    "characters": [
+      "中",
+      "心"
+    ],
+    "strokeCount": 8
+  },
+  {
+    "id": "reference-198",
+    "lesson": 13,
+    "kanji": "目的",
+    "reading": "もくてき",
+    "meaning": "Mục đích",
+    "characters": [
+      "目",
+      "的"
+    ],
+    "strokeCount": 13
+  },
+  {
+    "id": "reference-199",
+    "lesson": 13,
+    "kanji": "伝統的",
+    "reading": "でんとうてき",
+    "meaning": "Mang tính truyền thống",
+    "characters": [
+      "伝",
+      "統",
+      "的"
+    ],
+    "strokeCount": 26
+  },
+  {
+    "id": "reference-200",
+    "lesson": 13,
+    "kanji": "日本的",
+    "reading": "にほんてき",
+    "meaning": "Mang tính Nhật Bản",
+    "characters": [
+      "日",
+      "本",
+      "的"
+    ],
+    "strokeCount": 17
+  },
+  {
+    "id": "reference-201",
+    "lesson": 14,
+    "kanji": "禁止",
+    "reading": "きんし",
+    "meaning": "Nghiêm cấm",
+    "characters": [
+      "禁",
+      "止"
+    ],
+    "strokeCount": 17
+  },
+  {
+    "id": "reference-202",
+    "lesson": 14,
+    "kanji": "説明",
+    "reading": "せつめい",
+    "meaning": "Giải thích",
+    "characters": [
+      "説",
+      "明"
+    ],
+    "strokeCount": 22
+  },
+  {
+    "id": "reference-203",
+    "lesson": 14,
+    "kanji": "説得",
+    "reading": "せっとく",
+    "meaning": "Thuyết phục",
+    "characters": [
+      "説",
+      "得"
+    ],
+    "strokeCount": 25
+  },
+  {
+    "id": "reference-204",
+    "lesson": 14,
+    "kanji": "小説",
+    "reading": "しょうせつ",
+    "meaning": "Tiểu thuyết",
+    "characters": [
+      "小",
+      "説"
+    ],
+    "strokeCount": 17
+  },
+  {
+    "id": "reference-205",
+    "lesson": 14,
+    "kanji": "家具",
+    "reading": "かぐ",
+    "meaning": "Dụng cụ gia đình",
+    "characters": [
+      "家",
+      "具"
+    ],
+    "strokeCount": 18
+  },
+  {
+    "id": "reference-206",
+    "lesson": 14,
+    "kanji": "道具",
+    "reading": "どうぐ",
+    "meaning": "Dụng cụ nói chung",
+    "characters": [
+      "道",
+      "具"
+    ],
+    "strokeCount": 20
+  },
+  {
+    "id": "reference-207",
+    "lesson": 14,
+    "kanji": "博士",
+    "reading": "はかせ",
+    "meaning": "Tiến sĩ",
+    "characters": [
+      "博",
+      "士"
+    ],
+    "strokeCount": 15
+  },
+  {
+    "id": "reference-208",
+    "lesson": 14,
+    "kanji": "博物館",
+    "reading": "はくぶつかん",
+    "meaning": "Bảo tàng",
+    "characters": [
+      "博",
+      "物",
+      "館"
+    ],
+    "strokeCount": 36
+  },
+  {
+    "id": "reference-209",
+    "lesson": 14,
+    "kanji": "大使館",
+    "reading": "たいしかん",
+    "meaning": "Đại sứ quán",
+    "characters": [
+      "大",
+      "使",
+      "館"
+    ],
+    "strokeCount": 27
+  },
+  {
+    "id": "reference-210",
+    "lesson": 14,
+    "kanji": "旅館",
+    "reading": "りょかん",
+    "meaning": "Quán trọ (du lịch)",
+    "characters": [
+      "旅",
+      "館"
+    ],
+    "strokeCount": 26
+  },
+  {
+    "id": "reference-211",
+    "lesson": 14,
+    "kanji": "必ず",
+    "reading": "かならず",
+    "meaning": "Nhất định",
+    "characters": [
+      "必",
+      "ず"
+    ],
+    "strokeCount": 5
+  },
+  {
+    "id": "reference-212",
+    "lesson": 14,
+    "kanji": "要ります",
+    "reading": "いります",
+    "meaning": "Cần",
+    "characters": [
+      "要",
+      "り",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 9
+  },
+  {
+    "id": "reference-213",
+    "lesson": 14,
+    "kanji": "必要",
+    "reading": "ひつよう",
+    "meaning": "Cần thiết",
+    "characters": [
+      "必",
+      "要"
+    ],
+    "strokeCount": 14
+  },
+  {
+    "id": "reference-214",
+    "lesson": 14,
+    "kanji": "階段",
+    "reading": "かいだん",
+    "meaning": "Cầu thang bộ",
+    "characters": [
+      "階",
+      "段"
+    ],
+    "strokeCount": 21
+  },
+  {
+    "id": "reference-215",
+    "lesson": 14,
+    "kanji": "一階",
+    "reading": "いっかい",
+    "meaning": "Tầng 1",
+    "characters": [
+      "一",
+      "階"
+    ],
+    "strokeCount": 13
+  },
+  {
+    "id": "reference-216",
+    "lesson": 14,
+    "kanji": "二階",
+    "reading": "にかい",
+    "meaning": "Tầng 2",
+    "characters": [
+      "二",
+      "階"
+    ],
+    "strokeCount": 14
+  },
+  {
+    "id": "reference-217",
+    "lesson": 14,
+    "kanji": "三階",
+    "reading": "さんがい",
+    "meaning": "Tầng 3",
+    "characters": [
+      "三",
+      "階"
+    ],
+    "strokeCount": 15
+  },
+  {
+    "id": "reference-218",
+    "lesson": 15,
+    "kanji": "油",
+    "reading": "あぶら",
+    "meaning": "Dầu (dầu ăn)",
+    "characters": [
+      "油"
+    ],
+    "strokeCount": 8
+  },
+  {
+    "id": "reference-219",
+    "lesson": 15,
+    "kanji": "差し油",
+    "reading": "さしあぶら",
+    "meaning": "Dầu để tra (vào máy)",
+    "characters": [
+      "差",
+      "し",
+      "油"
+    ],
+    "strokeCount": 18
+  },
+  {
+    "id": "reference-220",
+    "lesson": 15,
+    "kanji": "紙",
+    "reading": "かみ",
+    "meaning": "Giấy",
+    "characters": [
+      "紙"
+    ],
+    "strokeCount": 10
+  },
+  {
+    "id": "reference-221",
+    "lesson": 15,
+    "kanji": "紙皿",
+    "reading": "かみざら",
+    "meaning": "Đĩa giấy",
+    "characters": [
+      "紙",
+      "皿"
+    ],
+    "strokeCount": 15
+  },
+  {
+    "id": "reference-222",
+    "lesson": 15,
+    "kanji": "温かい",
+    "reading": "あたたかい",
+    "meaning": "Ấm (thời tiết)",
+    "characters": [
+      "温",
+      "か",
+      "い"
+    ],
+    "strokeCount": 12
+  },
+  {
+    "id": "reference-223",
+    "lesson": 15,
+    "kanji": "低温",
+    "reading": "ていおん",
+    "meaning": "Nhiệt độ thấp",
+    "characters": [
+      "低",
+      "温"
+    ],
+    "strokeCount": 19
+  },
+  {
+    "id": "reference-224",
+    "lesson": 15,
+    "kanji": "体温",
+    "reading": "たいおん",
+    "meaning": "Nhiệt độ cơ thể; thân nhiệt",
+    "characters": [
+      "体",
+      "温"
+    ],
+    "strokeCount": 19
+  },
+  {
+    "id": "reference-225",
+    "lesson": 15,
+    "kanji": "体温計",
+    "reading": "たいおんけい",
+    "meaning": "Nhiệt kế",
+    "characters": [
+      "体",
+      "温",
+      "計"
+    ],
+    "strokeCount": 28
+  },
+  {
+    "id": "reference-226",
+    "lesson": 15,
+    "kanji": "温泉",
+    "reading": "おんせん",
+    "meaning": "Suối nước nóng",
+    "characters": [
+      "温",
+      "泉"
+    ],
+    "strokeCount": 21
+  },
+  {
+    "id": "reference-227",
+    "lesson": 15,
+    "kanji": "この度",
+    "reading": "このたび",
+    "meaning": "Nhân dịp này",
+    "characters": [
+      "こ",
+      "の",
+      "度"
+    ],
+    "strokeCount": 9
+  },
+  {
+    "id": "reference-228",
+    "lesson": 15,
+    "kanji": "丁度",
+    "reading": "ちょうど",
+    "meaning": "Vừa đúng; vừa chuẩn",
+    "characters": [
+      "丁",
+      "度"
+    ],
+    "strokeCount": 11
+  },
+  {
+    "id": "reference-229",
+    "lesson": 15,
+    "kanji": "二度",
+    "reading": "にど",
+    "meaning": "2 lần; 2 độ",
+    "characters": [
+      "二",
+      "度"
+    ],
+    "strokeCount": 11
+  },
+  {
+    "id": "reference-230",
+    "lesson": 15,
+    "kanji": "温度",
+    "reading": "おんど",
+    "meaning": "Nhiệt độ",
+    "characters": [
+      "温",
+      "度"
+    ],
+    "strokeCount": 21
+  },
+  {
+    "id": "reference-231",
+    "lesson": 15,
+    "kanji": "温度を上げます",
+    "reading": "おんどをあげます",
+    "meaning": "Tăng nhiệt độ",
+    "characters": [
+      "温",
+      "度",
+      "を",
+      "上",
+      "げ",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 24
+  },
+  {
+    "id": "reference-232",
+    "lesson": 15,
+    "kanji": "今度",
+    "reading": "こんど",
+    "meaning": "Lần tới",
+    "characters": [
+      "今",
+      "度"
+    ],
+    "strokeCount": 13
+  },
+  {
+    "id": "reference-233",
+    "lesson": 15,
+    "kanji": "活かします",
+    "reading": "いかします",
+    "meaning": "Tận dụng tối đa khả năng và hiệu suất",
+    "characters": [
+      "活",
+      "か",
+      "し",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 9
+  },
+  {
+    "id": "reference-234",
+    "lesson": 15,
+    "kanji": "生活",
+    "reading": "せいかつ",
+    "meaning": "Cuộc sống sinh hoạt",
+    "characters": [
+      "生",
+      "活"
+    ],
+    "strokeCount": 14
+  },
+  {
+    "id": "reference-235",
+    "lesson": 15,
+    "kanji": "復活",
+    "reading": "ふっかつ",
+    "meaning": "Bình phục, hồi phục",
+    "characters": [
+      "復",
+      "活"
+    ],
+    "strokeCount": 21
+  },
+  {
+    "id": "reference-236",
+    "lesson": 15,
+    "kanji": "活動",
+    "reading": "かつどう",
+    "meaning": "Hoạt động",
+    "characters": [
+      "活",
+      "動"
+    ],
+    "strokeCount": 20
+  },
+  {
+    "id": "reference-237",
+    "lesson": 15,
+    "kanji": "活発",
+    "reading": "かっぱつ",
+    "meaning": "Hoạt bát",
+    "characters": [
+      "活",
+      "発"
+    ],
+    "strokeCount": 18
+  },
+  {
+    "id": "reference-238",
+    "lesson": 15,
+    "kanji": "会議",
+    "reading": "かいぎ",
+    "meaning": "Buổi họp",
+    "characters": [
+      "会",
+      "議"
+    ],
+    "strokeCount": 26
+  },
+  {
+    "id": "reference-239",
+    "lesson": 15,
+    "kanji": "不思議",
+    "reading": "ふしぎ",
+    "meaning": "Kỳ lạ",
+    "characters": [
+      "不",
+      "思",
+      "議"
+    ],
+    "strokeCount": 33
+  },
+  {
+    "id": "reference-240",
+    "lesson": 15,
+    "kanji": "議論",
+    "reading": "ぎろん",
+    "meaning": "Tranh luận",
+    "characters": [
+      "議",
+      "論"
+    ],
+    "strokeCount": 35
+  },
+  {
+    "id": "reference-241",
+    "lesson": 15,
+    "kanji": "事務室",
+    "reading": "じむしつ",
+    "meaning": "Văn phòng",
+    "characters": [
+      "事",
+      "務",
+      "室"
+    ],
+    "strokeCount": 28
+  },
+  {
+    "id": "reference-242",
+    "lesson": 15,
+    "kanji": "会議室",
+    "reading": "かいぎしつ",
+    "meaning": "Phòng họp",
+    "characters": [
+      "会",
+      "議",
+      "室"
+    ],
+    "strokeCount": 35
+  },
+  {
+    "id": "reference-243",
+    "lesson": 15,
+    "kanji": "和室",
+    "reading": "わしつ",
+    "meaning": "Phòng kiểu Nhật",
+    "characters": [
+      "和",
+      "室"
+    ],
+    "strokeCount": 17
+  },
+  {
+    "id": "reference-244",
+    "lesson": 15,
+    "kanji": "寒い",
+    "reading": "さむい",
+    "meaning": "Lạnh (thời tiết)",
+    "characters": [
+      "寒",
+      "い"
+    ],
+    "strokeCount": 12
+  },
+  {
+    "id": "reference-245",
+    "lesson": 15,
+    "kanji": "～点",
+    "reading": "てん",
+    "meaning": "～ Điểm",
+    "characters": [
+      "～",
+      "点"
+    ],
+    "strokeCount": 9
+  },
+  {
+    "id": "reference-246",
+    "lesson": 15,
+    "kanji": "点数",
+    "reading": "てんすう",
+    "meaning": "Điểm số",
+    "characters": [
+      "点",
+      "数"
+    ],
+    "strokeCount": 22
+  },
+  {
+    "id": "reference-247",
+    "lesson": 15,
+    "kanji": "注意点",
+    "reading": "ちゅういてん",
+    "meaning": "Điểm chú ý",
+    "characters": [
+      "注",
+      "意",
+      "点"
+    ],
+    "strokeCount": 30
+  },
+  {
+    "id": "reference-248",
+    "lesson": 16,
+    "kanji": "服",
+    "reading": "ふく",
+    "meaning": "Quần áo",
+    "characters": [
+      "服"
+    ],
+    "strokeCount": 8
+  },
+  {
+    "id": "reference-249",
+    "lesson": 16,
+    "kanji": "和服",
+    "reading": "わふく",
+    "meaning": "Quần áo kiểu Nhật",
+    "characters": [
+      "和",
+      "服"
+    ],
+    "strokeCount": 16
+  },
+  {
+    "id": "reference-250",
+    "lesson": 16,
+    "kanji": "売ります",
+    "reading": "うります",
+    "meaning": "Bán",
+    "characters": [
+      "売",
+      "り",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 7
+  },
+  {
+    "id": "reference-251",
+    "lesson": 16,
+    "kanji": "売れます",
+    "reading": "うれます",
+    "meaning": "Bán chạy",
+    "characters": [
+      "売",
+      "れ",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 7
+  },
+  {
+    "id": "reference-252",
+    "lesson": 16,
+    "kanji": "安売り",
+    "reading": "やすうり",
+    "meaning": "Bán đổ bán tháo",
+    "characters": [
+      "安",
+      "売",
+      "り"
+    ],
+    "strokeCount": 13
+  },
+  {
+    "id": "reference-253",
+    "lesson": 16,
+    "kanji": "売上",
+    "reading": "うりあげ",
+    "meaning": "Doanh thu, tiền lãi",
+    "characters": [
+      "売",
+      "上"
+    ],
+    "strokeCount": 10
+  },
+  {
+    "id": "reference-254",
+    "lesson": 16,
+    "kanji": "貸します",
+    "reading": "かします",
+    "meaning": "Cho mượn",
+    "characters": [
+      "貸",
+      "し",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 12
+  },
+  {
+    "id": "reference-255",
+    "lesson": 16,
+    "kanji": "賃貸",
+    "reading": "ちんたい",
+    "meaning": "Sự cho thuê",
+    "characters": [
+      "賃",
+      "貸"
+    ],
+    "strokeCount": 25
+  },
+  {
+    "id": "reference-256",
+    "lesson": 16,
+    "kanji": "返します",
+    "reading": "かえします",
+    "meaning": "Trả lại",
+    "characters": [
+      "返",
+      "し",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 7
+  },
+  {
+    "id": "reference-257",
+    "lesson": 16,
+    "kanji": "返事",
+    "reading": "へんじ",
+    "meaning": "Sự trả lời, hồi âm",
+    "characters": [
+      "返",
+      "事"
+    ],
+    "strokeCount": 15
+  },
+  {
+    "id": "reference-258",
+    "lesson": 16,
+    "kanji": "返信",
+    "reading": "へんしん",
+    "meaning": "Sự trả lời, hồi âm",
+    "characters": [
+      "返",
+      "信"
+    ],
+    "strokeCount": 16
+  },
+  {
+    "id": "reference-259",
+    "lesson": 16,
+    "kanji": "変わります",
+    "reading": "かわります",
+    "meaning": "Được thay đổi",
+    "characters": [
+      "変",
+      "わ",
+      "り",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 9
+  },
+  {
+    "id": "reference-260",
+    "lesson": 16,
+    "kanji": "変えます",
+    "reading": "かえます",
+    "meaning": "Thay đổi",
+    "characters": [
+      "変",
+      "え",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 9
+  },
+  {
+    "id": "reference-261",
+    "lesson": 16,
+    "kanji": "変更します",
+    "reading": "へんこうします",
+    "meaning": "Biển đổi, thay đổi, dịch chuyển",
+    "characters": [
+      "変",
+      "更",
+      "し",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 16
+  },
+  {
+    "id": "reference-262",
+    "lesson": 16,
+    "kanji": "変",
+    "reading": "へん",
+    "meaning": "Kì lạ",
+    "characters": [
+      "変"
+    ],
+    "strokeCount": 9
+  },
+  {
+    "id": "reference-263",
+    "lesson": 16,
+    "kanji": "用います",
+    "reading": "もちいます",
+    "meaning": "Áp dụng cho",
+    "characters": [
+      "用",
+      "い",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 5
+  },
+  {
+    "id": "reference-264",
+    "lesson": 16,
+    "kanji": "使用します",
+    "reading": "しようします",
+    "meaning": "Sử dụng",
+    "characters": [
+      "使",
+      "用",
+      "し",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 13
+  },
+  {
+    "id": "reference-265",
+    "lesson": 16,
+    "kanji": "利用します",
+    "reading": "りようします",
+    "meaning": "Tận dụng",
+    "characters": [
+      "利",
+      "用",
+      "し",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 12
+  },
+  {
+    "id": "reference-266",
+    "lesson": 16,
+    "kanji": "子供用",
+    "reading": "こどもよう",
+    "meaning": "Sử dụng cho trẻ con",
+    "characters": [
+      "子",
+      "供",
+      "用"
+    ],
+    "strokeCount": 16
+  },
+  {
+    "id": "reference-267",
+    "lesson": 17,
+    "kanji": "大人",
+    "reading": "おとな",
+    "meaning": "Người trưởng thành",
+    "characters": [
+      "大",
+      "人"
+    ],
+    "strokeCount": 5
+  },
+  {
+    "id": "reference-268",
+    "lesson": 17,
+    "kanji": "人生",
+    "reading": "じんせい",
+    "meaning": "Cuộc đời",
+    "characters": [
+      "人",
+      "生"
+    ],
+    "strokeCount": 7
+  },
+  {
+    "id": "reference-269",
+    "lesson": 17,
+    "kanji": "人気",
+    "reading": "にんき",
+    "meaning": "Được yêu thích",
+    "characters": [
+      "人",
+      "気"
+    ],
+    "strokeCount": 8
+  },
+  {
+    "id": "reference-270",
+    "lesson": 17,
+    "kanji": "歌",
+    "reading": "うた",
+    "meaning": "Bài hát",
+    "characters": [
+      "歌"
+    ],
+    "strokeCount": 14
+  },
+  {
+    "id": "reference-271",
+    "lesson": 17,
+    "kanji": "歌います",
+    "reading": "うたいます",
+    "meaning": "Hát",
+    "characters": [
+      "歌",
+      "い",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 14
+  },
+  {
+    "id": "reference-272",
+    "lesson": 17,
+    "kanji": "歌詞",
+    "reading": "かし",
+    "meaning": "Lời bài hát",
+    "characters": [
+      "歌",
+      "詞"
+    ],
+    "strokeCount": 26
+  },
+  {
+    "id": "reference-273",
+    "lesson": 17,
+    "kanji": "歌手",
+    "reading": "かしゅ",
+    "meaning": "Ca sĩ",
+    "characters": [
+      "歌",
+      "手"
+    ],
+    "strokeCount": 18
+  },
+  {
+    "id": "reference-274",
+    "lesson": 17,
+    "kanji": "選びます",
+    "reading": "えらびます",
+    "meaning": "Lựa chọn",
+    "characters": [
+      "選",
+      "び",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 15
+  },
+  {
+    "id": "reference-275",
+    "lesson": 17,
+    "kanji": "選手",
+    "reading": "せんしゅ",
+    "meaning": "Cầu thủ",
+    "characters": [
+      "選",
+      "手"
+    ],
+    "strokeCount": 19
+  },
+  {
+    "id": "reference-276",
+    "lesson": 17,
+    "kanji": "選挙",
+    "reading": "せんきょ",
+    "meaning": "Bầu cử",
+    "characters": [
+      "選",
+      "挙"
+    ],
+    "strokeCount": 25
+  },
+  {
+    "id": "reference-277",
+    "lesson": 17,
+    "kanji": "計画します",
+    "reading": "けいかくします",
+    "meaning": "Lên kế hoạch",
+    "characters": [
+      "計",
+      "画",
+      "し",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 17
+  },
+  {
+    "id": "reference-278",
+    "lesson": 17,
+    "kanji": "画家",
+    "reading": "がか",
+    "meaning": "Hoạ sĩ",
+    "characters": [
+      "画",
+      "家"
+    ],
+    "strokeCount": 18
+  },
+  {
+    "id": "reference-279",
+    "lesson": 17,
+    "kanji": "映画",
+    "reading": "えいが",
+    "meaning": "Phim ảnh",
+    "characters": [
+      "映",
+      "画"
+    ],
+    "strokeCount": 17
+  },
+  {
+    "id": "reference-280",
+    "lesson": 17,
+    "kanji": "卒業します",
+    "reading": "そつぎょうします",
+    "meaning": "Tốt nghiệp",
+    "characters": [
+      "卒",
+      "業",
+      "し",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 21
+  },
+  {
+    "id": "reference-281",
+    "lesson": 17,
+    "kanji": "卒業式",
+    "reading": "そつぎょうしき",
+    "meaning": "Lễ tốt nghiệp",
+    "characters": [
+      "卒",
+      "業",
+      "式"
+    ],
+    "strokeCount": 27
+  },
+  {
+    "id": "reference-282",
+    "lesson": 17,
+    "kanji": "卒業",
+    "reading": "そつぎょう",
+    "meaning": "Tốt nghiệp",
+    "characters": [
+      "卒",
+      "業"
+    ],
+    "strokeCount": 21
+  },
+  {
+    "id": "reference-283",
+    "lesson": 17,
+    "kanji": "企業",
+    "reading": "きぎょう",
+    "meaning": "Xí nghiệp, công ty",
+    "characters": [
+      "企",
+      "業"
+    ],
+    "strokeCount": 19
+  },
+  {
+    "id": "reference-284",
+    "lesson": 17,
+    "kanji": "業務",
+    "reading": "ぎょうむ",
+    "meaning": "Công việc",
+    "characters": [
+      "業",
+      "務"
+    ],
+    "strokeCount": 24
+  },
+  {
+    "id": "reference-285",
+    "lesson": 17,
+    "kanji": "作業",
+    "reading": "さぎょう",
+    "meaning": "Công việc (task)",
+    "characters": [
+      "作",
+      "業"
+    ],
+    "strokeCount": 20
+  },
+  {
+    "id": "reference-286",
+    "lesson": 17,
+    "kanji": "病気",
+    "reading": "びょうき",
+    "meaning": "Ốm, bệnh",
+    "characters": [
+      "病",
+      "気"
+    ],
+    "strokeCount": 16
+  },
+  {
+    "id": "reference-287",
+    "lesson": 17,
+    "kanji": "病院",
+    "reading": "びょういん",
+    "meaning": "Bệnh viện",
+    "characters": [
+      "病",
+      "院"
+    ],
+    "strokeCount": 20
+  },
+  {
+    "id": "reference-288",
+    "lesson": 17,
+    "kanji": "病室",
+    "reading": "びょうしつ",
+    "meaning": "Phòng bệnh",
+    "characters": [
+      "病",
+      "室"
+    ],
+    "strokeCount": 19
+  },
+  {
+    "id": "reference-289",
+    "lesson": 17,
+    "kanji": "若い",
+    "reading": "わかい",
+    "meaning": "Trẻ trung",
+    "characters": [
+      "若",
+      "い"
+    ],
+    "strokeCount": 8
+  },
+  {
+    "id": "reference-290",
+    "lesson": 17,
+    "kanji": "若者",
+    "reading": "わかもの",
+    "meaning": "Giới trẻ",
+    "characters": [
+      "若",
+      "者"
+    ],
+    "strokeCount": 16
+  },
+  {
+    "id": "reference-291",
+    "lesson": 17,
+    "kanji": "老若",
+    "reading": "ろうにゃく",
+    "meaning": "Mọi lứa tuổi",
+    "characters": [
+      "老",
+      "若"
+    ],
+    "strokeCount": 14
+  },
+  {
+    "id": "reference-292",
+    "lesson": 18,
+    "kanji": "思います",
+    "reading": "おもいます",
+    "meaning": "Suy nghĩ",
+    "characters": [
+      "思",
+      "い",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 9
+  },
+  {
+    "id": "reference-293",
+    "lesson": 18,
+    "kanji": "意思",
+    "reading": "いし",
+    "meaning": "Ý định, dự định",
+    "characters": [
+      "意",
+      "思"
+    ],
+    "strokeCount": 22
+  },
+  {
+    "id": "reference-294",
+    "lesson": 18,
+    "kanji": "思い出",
+    "reading": "おもいで",
+    "meaning": "Hồi tưởng, kỷ niệm",
+    "characters": [
+      "思",
+      "い",
+      "出"
+    ],
+    "strokeCount": 14
+  },
+  {
+    "id": "reference-295",
+    "lesson": 18,
+    "kanji": "映ります",
+    "reading": "うつります",
+    "meaning": "Phản chiếu",
+    "characters": [
+      "映",
+      "り",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 9
+  },
+  {
+    "id": "reference-296",
+    "lesson": 18,
+    "kanji": "映します",
+    "reading": "うつします",
+    "meaning": "Chiếu lên",
+    "characters": [
+      "映",
+      "し",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 9
+  },
+  {
+    "id": "reference-297",
+    "lesson": 18,
+    "kanji": "映画",
+    "reading": "えいが",
+    "meaning": "Phim ảnh",
+    "characters": [
+      "映",
+      "画"
+    ],
+    "strokeCount": 17
+  },
+  {
+    "id": "reference-298",
+    "lesson": 18,
+    "kanji": "夫",
+    "reading": "おっと",
+    "meaning": "Chồng (mình)",
+    "characters": [
+      "夫"
+    ],
+    "strokeCount": 4
+  },
+  {
+    "id": "reference-299",
+    "lesson": 18,
+    "kanji": "夫婦",
+    "reading": "ふうふ",
+    "meaning": "Vợ chồng",
+    "characters": [
+      "夫",
+      "婦"
+    ],
+    "strokeCount": 15
+  },
+  {
+    "id": "reference-300",
+    "lesson": 18,
+    "kanji": "工夫します",
+    "reading": "くふうします",
+    "meaning": "Rèn luyện, Điều chỉnh, Kỳ công",
+    "characters": [
+      "工",
+      "夫",
+      "し",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 7
+  },
+  {
+    "id": "reference-301",
+    "lesson": 18,
+    "kanji": "妻",
+    "reading": "つま",
+    "meaning": "Vợ (mình)",
+    "characters": [
+      "妻"
+    ],
+    "strokeCount": 8
+  },
+  {
+    "id": "reference-302",
+    "lesson": 18,
+    "kanji": "両方",
+    "reading": "りょうほう",
+    "meaning": "Hai phía",
+    "characters": [
+      "両",
+      "方"
+    ],
+    "strokeCount": 10
+  },
+  {
+    "id": "reference-303",
+    "lesson": 18,
+    "kanji": "両親",
+    "reading": "りょうしん",
+    "meaning": "Bố mẹ",
+    "characters": [
+      "両",
+      "親"
+    ],
+    "strokeCount": 22
+  },
+  {
+    "id": "reference-304",
+    "lesson": 18,
+    "kanji": "両手",
+    "reading": "りょうて",
+    "meaning": "Hai tay",
+    "characters": [
+      "両",
+      "手"
+    ],
+    "strokeCount": 10
+  },
+  {
+    "id": "reference-305",
+    "lesson": 18,
+    "kanji": "親しい",
+    "reading": "したしい",
+    "meaning": "Thân thiện",
+    "characters": [
+      "親",
+      "し",
+      "い"
+    ],
+    "strokeCount": 16
+  },
+  {
+    "id": "reference-306",
+    "lesson": 18,
+    "kanji": "親子",
+    "reading": "おやこ",
+    "meaning": "Cha mẹ và con cái",
+    "characters": [
+      "親",
+      "子"
+    ],
+    "strokeCount": 19
+  },
+  {
+    "id": "reference-307",
+    "lesson": 18,
+    "kanji": "親",
+    "reading": "おや",
+    "meaning": "Bố mẹ",
+    "characters": [
+      "親"
+    ],
+    "strokeCount": 16
+  },
+  {
+    "id": "reference-308",
+    "lesson": 18,
+    "kanji": "不器用",
+    "reading": "ぶきよう",
+    "meaning": "Vụng về",
+    "characters": [
+      "不",
+      "器",
+      "用"
+    ],
+    "strokeCount": 24
+  },
+  {
+    "id": "reference-309",
+    "lesson": 18,
+    "kanji": "不動産",
+    "reading": "ふどうさん",
+    "meaning": "Bất động sản",
+    "characters": [
+      "不",
+      "動",
+      "産"
+    ],
+    "strokeCount": 26
+  },
+  {
+    "id": "reference-310",
+    "lesson": 18,
+    "kanji": "不可能",
+    "reading": "ふかのう",
+    "meaning": "Không có khả năng",
+    "characters": [
+      "不",
+      "可",
+      "能"
+    ],
+    "strokeCount": 19
+  },
+  {
+    "id": "reference-311",
+    "lesson": 18,
+    "kanji": "便利",
+    "reading": "べんり",
+    "meaning": "Tiện lợi",
+    "characters": [
+      "便",
+      "利"
+    ],
+    "strokeCount": 16
+  },
+  {
+    "id": "reference-312",
+    "lesson": 18,
+    "kanji": "不便",
+    "reading": "ふべん",
+    "meaning": "Bất tiện",
+    "characters": [
+      "不",
+      "便"
+    ],
+    "strokeCount": 13
+  },
+  {
+    "id": "reference-313",
+    "lesson": 18,
+    "kanji": "便器",
+    "reading": "べんき",
+    "meaning": "Bồn cầu",
+    "characters": [
+      "便",
+      "器"
+    ],
+    "strokeCount": 24
+  },
+  {
+    "id": "reference-314",
+    "lesson": 18,
+    "kanji": "寝ます",
+    "reading": "ねます",
+    "meaning": "Ngủ",
+    "characters": [
+      "寝",
+      "ま",
+      "す"
+    ],
+    "strokeCount": 13
+  },
+  {
+    "id": "reference-315",
+    "lesson": 18,
+    "kanji": "寝室",
+    "reading": "しんしつ",
+    "meaning": "Phòng ngủ",
+    "characters": [
+      "寝",
+      "室"
+    ],
+    "strokeCount": 22
+  }
+]

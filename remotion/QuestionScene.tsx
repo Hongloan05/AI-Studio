@@ -1,0 +1,138 @@
+import { useLayoutEffect, useRef } from 'react'
+import type { RefObject } from 'react'
+import { AbsoluteFill, Html5Audio, Img, Sequence, getRemotionEnvironment, useCurrentFrame, useVideoConfig } from 'remotion'
+import type { PromptConfig, Scene } from '../shared/contracts'
+import { sceneAudioCues } from '../shared/audio-timeline'
+import { StrokeAnimation } from './StrokeAnimation'
+import { mediaSource } from './media-source'
+
+interface QuestionSceneProps {
+  scene: Scene
+  config: PromptConfig
+  number: number
+  total: number
+}
+
+interface CountdownRefs {
+  box: RefObject<HTMLDivElement | null>
+  bar: RefObject<HTMLDivElement | null>
+  ring: RefObject<HTMLDivElement | null>
+}
+
+function Countdown({ progress, seconds, accent, style, refs }: {
+  progress: number; seconds: number; accent: string; style: string; refs?: CountdownRefs
+}) {
+  return <div ref={refs?.box} style={{ display: 'flex', alignItems: 'center', gap: '7%', width: '100%', justifyContent: 'center' }}>
+    {style !== 'ring' && <div ref={refs?.bar} style={{ flex: 1, background: `${accent}22`, height: '0.33em', overflow: 'hidden', borderRadius: '0.5em' }}>
+      <div style={{ width: `${progress * 100}%`, height: '100%', background: accent, borderRadius: 'inherit' }} />
+    </div>}
+    <div ref={refs?.ring} style={{ position: 'relative', display: 'grid', placeItems: 'center', width: '2.48em', height: '2.48em', fontWeight: 800, color: accent }}>
+      {style !== 'bar' && <svg viewBox="0 0 100 100" aria-hidden="true" style={{ position: 'absolute', inset: 0, width: '100%' }}>
+        <circle cx={50} cy={50} r={43} fill="none" stroke={accent} strokeWidth={6} opacity={0.16} />
+        <circle cx={50} cy={50} r={43} fill="none" stroke={accent} strokeWidth={6} pathLength={1} strokeLinecap="round"
+          strokeDasharray={`${progress} 1`} transform="rotate(-90 50 50)" />
+      </svg>}
+      <span>{seconds}</span>
+    </div>
+  </div>
+}
+
+export function QuestionScene({ scene, config, number, total }: QuestionSceneProps) {
+  const frame = useCurrentFrame()
+  const { fps, width, height } = useVideoConfig()
+  const { theme } = config
+  const compact = theme.layout === 'compact'
+  const isRevealed = frame >= scene.revealFrame
+  const countdownFrames = Math.max(0, scene.revealFrame - scene.countdownStartFrame)
+  const countdownRemaining = Math.min(countdownFrames, Math.max(0, scene.revealFrame - frame))
+  const countdownProgress = countdownFrames ? countdownRemaining / countdownFrames : 0
+  const size = Math.min(width / 1080, height / 1560)
+  const textScale = theme.fontSize / 100
+  const fontFamily = theme.fontFamily === 'Noto Sans JP' ? '"Kanji Studio Noto Sans JP"' : theme.fontFamily
+  const characters = config.strokeAnimation && scene.strokes.length ? scene.strokes : Array.from(scene.question.word.kanji, character => ({ character, paths: [] }))
+  const animatedWidth = Math.min(width * 0.76, height * 0.38, Math.max(1, characters.length) * height * 0.16)
+  const boxRef = useRef<HTMLDivElement>(null)
+  const barRef = useRef<HTMLDivElement>(null)
+  const ringRef = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    if (!getRemotionEnvironment().isRendering || frame !== 0) return
+    const boxEl = boxRef.current
+    const ringEl = ringRef.current
+    if (!boxEl || !ringEl) return
+    const rect = (el: HTMLElement) => {
+      const r = el.getBoundingClientRect()
+      return { x: r.left, y: r.top, width: r.width, height: r.height }
+    }
+    const barEl = barRef.current
+    const ringStyle = getComputedStyle(ringEl)
+    const barRadius = barEl ? parseFloat(getComputedStyle(barEl).borderTopLeftRadius) || 0 : 0
+    console.info('__KANJI_CD_RECT__:' + JSON.stringify({
+      sceneIndex: number - 1,
+      box: rect(boxEl),
+      bar: barEl ? { ...rect(barEl), radius: barRadius } : null,
+      ring: rect(ringEl),
+      fontSize: parseFloat(ringStyle.fontSize) || 42,
+      fontWeight: ringStyle.fontWeight || '800',
+    }))
+  }, [frame, number])
+
+  return <AbsoluteFill style={{ backgroundColor: theme.backgroundColor, color: theme.textColor,
+    fontFamily: `${fontFamily}, "Kanji Studio Noto Sans JP", "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif`, overflow: 'hidden' }}>
+    {theme.backgroundImage && <Img src={mediaSource(theme.backgroundImage)} alt=""
+      style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.3 }} />}
+    <div aria-hidden="true" style={{ position: 'absolute', inset: 0,
+      background: `radial-gradient(ellipse at 10% 15%, ${theme.primaryColor}1A, transparent 46%), radial-gradient(ellipse at 98% 82%, ${theme.primaryColor}26, transparent 38%)` }} />
+    <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ width: compact ? '79%' : '83%', maxWidth: height * 0.60, height: compact ? '76%' : '81%', display: 'grid',
+        gridTemplateRows: 'auto auto auto minmax(0, 1fr) auto minmax(1.6em, auto)', gap: height * (compact ? 0.013 : 0.018),
+        alignItems: 'center', fontSize: Math.min(42 * size * textScale, height / 38) }}>
+        <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '3%', width: '100%', fontSize: '0.5em',
+          fontWeight: 900, letterSpacing: '0.13em', color: theme.primaryColor }}>
+          <span>JAPANESE KANJI QUIZ</span>
+          <span style={{ flexShrink: 0, background: `${theme.primaryColor}15`, padding: '0.7em 0.9em', borderRadius: '2em', letterSpacing: '0.05em' }}>
+            {String(number).padStart(2, '0')}/{String(total).padStart(2, '0')}
+          </span>
+        </header>
+        <div lang="ja" style={{ textAlign: 'center', fontSize: `${Math.min(1.48, 29 / Array.from(config.questionText).length)}em`,
+          fontWeight: 800, lineHeight: 1.22, overflowWrap: 'anywhere' }}>{config.questionText}</div>
+        <Countdown progress={countdownProgress} seconds={Math.ceil(countdownRemaining / fps)} accent={theme.primaryColor} style={theme.countdownStyle}
+          refs={{ box: boxRef, bar: barRef, ring: ringRef }} />
+        <div style={{ display: 'grid', placeItems: 'center', minHeight: 0, height: '100%', containerType: 'size' }}>
+          <div style={{ width: `min(${animatedWidth}px, ${Math.max(1, characters.length) * 96}cqh, 100%)`, transform: 'translateY(-2%)' }}>
+            <StrokeAnimation characters={characters} animate={config.strokeAnimation} endFrame={Math.max(1, scene.revealFrame - 1)}
+              strokeWidth={theme.strokeWidth} color={theme.strokeColor} />
+          </div>
+        </div>
+        <div lang="ja" style={{ display: 'grid', gridTemplateColumns: compact ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)', gap: height * 0.011, fontWeight: 750 }}>
+          {scene.question.options.map((option, index) => {
+            const correct = isRevealed && index === scene.question.correctIndex
+            const accent = correct ? theme.correctColor : theme.primaryColor
+            const fullWidth = compact && scene.question.options.length % 2 === 1 && index === scene.question.options.length - 1
+            return <div key={index} style={{ display: 'grid', gridTemplateColumns: '1.7em minmax(0, 1fr) 1.7em', alignItems: 'center',
+              gridColumn: fullWidth ? '1 / -1' : undefined,
+              gap: '0.46em', background: correct ? `${theme.correctColor}22` : `color-mix(in srgb, ${theme.backgroundColor} 66%, white)`, border: `${Math.max(1, size * 3)}px solid ${accent}${correct ? '' : '2C'}`,
+              padding: '0.30em 0.52em', borderRadius: '0.6em', opacity: isRevealed && !correct ? 0.52 : 1,
+              boxShadow: `0 0.14em 0.36em ${accent}1F`, minHeight: height * 0.049, boxSizing: 'border-box' }}>
+              <span style={{ display: 'grid', placeItems: 'center', color: accent, background: `${accent}1A`, height: '1.7em', borderRadius: '0.39em', fontSize: '0.82em' }}>
+                {String.fromCharCode(65 + index)}
+              </span>
+              <span style={{ textAlign: 'center', fontSize: `${Math.min(1, (compact && !fullWidth ? 9 : 17) / Array.from(option).length)}em`, overflowWrap: 'anywhere' }}>{option}</span>
+              <span aria-hidden="true" style={{ textAlign: 'center', color: theme.correctColor }}>{correct ? '✓' : ''}</span>
+            </div>
+          })}
+        </div>
+        <footer style={{ display: 'grid', gap: '0.3em', textAlign: 'center', fontSize: '0.55em', fontWeight: 725, overflowWrap: 'anywhere' }}>
+          {theme.showMeaning && <span style={{ visibility: isRevealed ? 'visible' : 'hidden', display: '-webkit-box', WebkitLineClamp: 2,
+            WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{scene.question.word.meaning}</span>}
+          {theme.watermark && <span style={{ color: theme.primaryColor }}>{theme.watermark}</span>}
+        </footer>
+      </div>
+    </AbsoluteFill>
+    {sceneAudioCues(scene, config).map(cue => (
+      <Sequence key={`${cue.kind}-${cue.startFrame}`} from={cue.startFrame} durationInFrames={cue.endFrame - cue.startFrame} layout="none">
+        <Html5Audio src={mediaSource(cue.source)} volume={cue.volume} />
+      </Sequence>
+    ))}
+  </AbsoluteFill>
+}
