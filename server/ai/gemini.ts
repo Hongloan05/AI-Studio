@@ -94,6 +94,12 @@ export async function generateStructured<T extends z.ZodType>(settings: Settings
       delete jsonSchema.multipleOf
       delete jsonSchema.exclusiveMinimum
       delete jsonSchema.exclusiveMaximum
+      delete jsonSchema.minimum
+      delete jsonSchema.maximum
+      delete jsonSchema.minLength
+      delete jsonSchema.maxLength
+      delete jsonSchema.minItems
+      delete jsonSchema.maxItems
     },
   })
   delete jsonSchema.$schema

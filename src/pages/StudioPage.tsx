@@ -242,9 +242,9 @@ function AnalysisPanel({ analysis, onChange, onPreview, busy }: { analysis: Anal
                 ...question, options: question.options.map((text, position) => position === optionIndex ? event.target.value : text),
               })} />
           </div>)}</div>
-          {question.needsReview && <>
+          {(question.warning || question.needsReview) && <>
             <Message tone="warning">{question.warning || 'Kiểm tra cách đọc rồi chọn đáp án đúng.'}</Message>
-            <Button onClick={() => replaceQuestion(index, { ...question, needsReview: false, warning: undefined })} disabled={!question.options[question.correctIndex]?.trim()}>Xác nhận {question.options[question.correctIndex]}</Button>
+            {question.needsReview && <Button onClick={() => replaceQuestion(index, { ...question, needsReview: false, warning: undefined })} disabled={!question.options[question.correctIndex]?.trim()}>Xác nhận {question.options[question.correctIndex]}</Button>}
           </>}
         </article>)}
       </div>

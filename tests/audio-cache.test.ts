@@ -9,7 +9,10 @@ import {toWave, wavDuration} from '../server/audio.ts'
 import {defaultSettings} from '../server/settings.ts'
 
 test('structured Gemini text passes through Zod before use', async (context) => {
-  const schema = z.object({reading: z.string().regex(/^[\p{Script=Hiragana}]+$/u)})
+  const schema = z.object({
+    reading: z.string().min(1).max(40).regex(/^[\p{Script=Hiragana}]+$/u),
+    items: z.array(z.string()).min(1).max(200).optional(),
+  })
   let reading = 'もり'
   context.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init)
@@ -19,6 +22,10 @@ test('structured Gemini text passes through Zod before use', async (context) => 
     assert.equal(body.response_format.mime_type, 'application/json')
     assert.equal(body.response_format.schema.properties.reading.type, 'string')
     assert.equal(body.response_format.schema.properties.reading.pattern, undefined)
+    assert.equal(body.response_format.schema.properties.reading.minLength, undefined)
+    assert.equal(body.response_format.schema.properties.reading.maxLength, undefined)
+    assert.equal(body.response_format.schema.properties.items.minItems, undefined)
+    assert.equal(body.response_format.schema.properties.items.maxItems, undefined)
     return Response.json({status: 'completed', steps: [{
       type: 'model_output', content: [{type: 'text', text: JSON.stringify({reading})}],
     }]})

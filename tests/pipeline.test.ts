@@ -7,6 +7,7 @@ import {toWave, wavDuration} from '../server/audio.ts'
 import {timing} from '../server/timeline.ts'
 
 let pipeline: typeof import('../server/pipeline.ts')
+let settingsModule: typeof import('../server/settings.ts')
 const project = fileURLToPath(new URL('../', import.meta.url))
 const fixtureParent = join(project, 'data', 'jobs')
 let fixture: string
@@ -22,6 +23,7 @@ test.before(async () => {
     await cp(join(project, item), target, {recursive: true})
   }))
   pipeline = await import(pathToFileURL(join(fixture, 'server/pipeline.ts')).href) as typeof pipeline
+  settingsModule = await import(pathToFileURL(join(fixture, 'server/settings.ts')).href) as typeof settingsModule
 })
 
 test.after(async () => {
@@ -78,4 +80,48 @@ test('PCM wrapping records real sample frames and timeline starts answer after c
   assert.throws(() => timing(10, 5, 30, 2, 2.75, '森', 0.35), {code: 'TIMELINE_TOO_SHORT'})
   assert.throws(() => timing(10, 5, 30, 2, 3.1), {code: 'TIMELINE_TOO_SHORT'})
   assert.throws(() => toWave(Buffer.alloc(3), 'audio/L16'), {code: 'TTS_FAILED'})
+})
+
+test('unknown pure kana words resolve offline and unknown kanji batch-resolve ready to render', async (context) => {
+  const kanaResult = await pipeline.analyzePrompt('Tạo video từ さくら, コーヒー')
+  assert.deepEqual(kanaResult.questions.map(q => [q.word.kanji, q.word.reading, q.needsReview]), [
+    ['さくら', 'さくら', false],
+    ['コーヒー', 'こーひー', false],
+  ])
+  pipeline.validateAnalysis(kanaResult)
+
+  if (process.platform !== 'win32') return
+  await settingsModule.saveSettings({textModel: 'gemini-3.5-flash-lite', apiKey: 'test-only-placeholder-key'})
+  context.after(async () => {
+    await settingsModule.removeKey()
+  })
+  let geminiCalls = 0
+  context.mock.method(globalThis, 'fetch', async () => {
+    geminiCalls++
+    return Response.json({
+      id: 'batch-test',
+      status: 'completed',
+      steps: [{
+        type: 'model_output',
+        content: [{
+          type: 'text',
+          text: JSON.stringify({
+            items: [
+              {kanji: '桜', reading: 'サクラ', meaning: 'Hoa anh đào', alternateReadings: ['おう'], uncertain: false},
+              {kanji: '龍', reading: 'りゅう', meaning: 'Rồng', alternateReadings: ['たつ'], uncertain: true},
+            ],
+          }),
+        }],
+      }],
+    })
+  })
+
+  const kanjiResult = await pipeline.analyzePrompt('Tạo video từ 桜, 龍, 森')
+  assert.equal(geminiCalls, 1)
+  assert.deepEqual(kanjiResult.questions.map(q => [q.word.kanji, q.word.reading, q.needsReview]), [
+    ['桜', 'さくら', false],
+    ['龍', 'りゅう', false],
+    ['森', 'もり', false],
+  ])
+  pipeline.validateAnalysis(kanjiResult)
 })
