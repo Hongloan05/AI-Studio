@@ -119,6 +119,21 @@ export function QuestionScene({ scene, config, number, total }: QuestionScenePro
       style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.3 }} />}
     <div aria-hidden="true" style={{ position: 'absolute', inset: 0,
       background: `radial-gradient(ellipse at 10% 15%, ${theme.primaryColor}1A, transparent 46%), radial-gradient(ellipse at 98% 82%, ${theme.primaryColor}26, transparent 38%)` }} />
+    {theme.logoImage && (
+      <div aria-hidden="true" style={{ position: 'absolute', inset: '3.5%', pointerEvents: 'none', zIndex: 2 }}>
+        <Img src={mediaSource(theme.logoImage)} alt="" style={{
+          position: 'absolute',
+          left: `${theme.logoX}%`,
+          top: `${theme.logoY}%`,
+          transform: `translate(-${theme.logoX}%, -${theme.logoY}%)`,
+          width: `${theme.logoSize}%`,
+          height: 'auto',
+          maxHeight: `${Math.min(45, theme.logoSize * 1.5)}%`,
+          objectFit: 'contain',
+          opacity: theme.logoOpacity,
+        }} />
+      </div>
+    )}
     <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ width: compact ? '79%' : '83%', maxWidth: height * 0.60, height: compact ? '76%' : '81%', display: 'grid',
         gridTemplateRows: 'auto auto auto minmax(0, 1fr) auto minmax(1.6em, auto)', gap: height * (compact ? 0.013 : 0.018),
@@ -135,10 +150,25 @@ export function QuestionScene({ scene, config, number, total }: QuestionScenePro
         <Countdown progress={countdownProgress} seconds={Math.ceil(countdownRemaining / fps)} accent={theme.primaryColor} style={theme.countdownStyle}
           refs={{ box: boxRef, bar: barRef, ring: ringRef }} />
         <div style={{ display: 'grid', placeItems: 'center', minHeight: 0, height: '100%', containerType: 'size' }}>
-          <div style={{ width: `min(${animatedWidth}px, ${Math.max(1, characters.length) * 96}cqh, 100%)`, transform: 'translateY(-2%)' }}>
-            <StrokeAnimation characters={characters} animate={config.strokeAnimation} endFrame={Math.max(1, scene.revealFrame - 1)}
-              strokeWidth={theme.strokeWidth} color={theme.strokeColor} />
-          </div>
+          {config.strokeAnimation ? (
+            <div style={{ width: `min(${animatedWidth}px, ${Math.max(1, characters.length) * 96}cqh, 100%)`, transform: 'translateY(-2%)' }}>
+              <StrokeAnimation characters={characters} animate={config.strokeAnimation} endFrame={Math.max(1, scene.revealFrame - 1)}
+                strokeWidth={theme.strokeWidth} color={theme.strokeColor} />
+            </div>
+          ) : (
+            <div lang="ja" style={{
+              color: theme.strokeColor,
+              fontWeight: 700,
+              lineHeight: 1.08,
+              letterSpacing: '-0.02em',
+              whiteSpace: 'nowrap',
+              textAlign: 'center',
+              fontSize: `min(82cqh, ${90 / Math.max(1, Array.from(scene.question.word.kanji).length * 1.02)}cqw, ${Math.round(height * 0.15)}px)`,
+              transform: 'translateY(-2%)',
+            }}>
+              {scene.question.word.kanji}
+            </div>
+          )}
         </div>
         <div lang="ja" style={{ display: 'grid', gridTemplateColumns: compact ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)', gap: height * 0.011, fontWeight: 750 }}>
           {scene.question.options.map((option, index) => {

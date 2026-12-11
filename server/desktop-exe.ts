@@ -83,6 +83,7 @@ async function collectPortableInputs(): Promise<ZipInput[]> {
     const rel = rawRel.replace(/\\/g, '/')
     if (portableExcludedFiles.has(rel)) continue
     if (portableExcludedPrefixes.some(prefix => rel.startsWith(prefix))) continue
+    if (/^[^/]+\.(?:png|jpg|jpeg|webp|mp4|zip)$/i.test(rel)) continue
     if (rel.startsWith('data/') && rel !== 'data/kanji.seed.json') continue
     if (seen.has(rel)) continue
     seen.add(rel)

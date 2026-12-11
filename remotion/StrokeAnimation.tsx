@@ -25,7 +25,7 @@ function StrokeCells({ characters, color = 'currentColor', strokeWidth = 4, prog
   return (
     <div aria-label={characters.map(({ character }) => character).join('')} style={{
       display: 'grid', gridTemplateColumns: `repeat(${Math.max(characters.length, 1)}, minmax(0, 1fr))`,
-      gap: '3%', width: '100%', alignItems: 'center', color,
+      gap: guides ? '1%' : 0, width: '100%', alignItems: 'center', color,
     }}>
       {characters.map(({ character, paths }, index) => {
         const strokeStart = strokeStarts[index]
@@ -45,7 +45,7 @@ function StrokeCells({ characters, color = 'currentColor', strokeWidth = 4, prog
                   strokeDasharray={1} strokeDashoffset={1 - draw} opacity={draw > 0 ? 1 : 0} />
               )
             }) : (
-              <text x={54.5} y={57} textAnchor="middle" dominantBaseline="central" fill={color} fontSize={83} fontWeight={700}>{character}</text>
+              <text x={54.5} y={57} textAnchor="middle" dominantBaseline="central" fill={color} fontSize={92} fontWeight={700}>{character}</text>
             )}
           </svg>
         )

@@ -15,6 +15,7 @@ dist-ssr
 .env.*
 /data/settings.json
 /data/gemini.dpapi
+/data/gemini-history.dpapi
 /data/templates.json
 /data/kanji.json
 /data/audio/

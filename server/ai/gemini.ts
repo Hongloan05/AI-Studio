@@ -1,7 +1,7 @@
 import {GoogleGenAI, Modality} from '@google/genai'
 import {setTimeout as delay} from 'node:timers/promises'
 import {z} from 'zod'
-import type {Settings} from '../../shared/contracts.ts'
+import type {KeyHealthStatus, Settings} from '../../shared/contracts.ts'
 import {ApiError} from '../core.ts'
 import {getKey} from '../settings.ts'
 import {geminiError} from './gemini-error.ts'
@@ -95,7 +95,7 @@ export async function checkKey(key?: string) {
   return {ok: true}
 }
 
-export async function getModels(key?: string) {
+export async function getModels(key?: string, maxAttempts = 3) {
   return connectionStep('Tải danh sách model', () => withGemini(async (client) => {
     const text: string[] = []
     const tts: string[] = []
@@ -117,7 +117,7 @@ export async function getModels(key?: string) {
         tts: rankModels(sortedTts, 'tts')[0] ?? '',
       },
     }
-  }, key))
+  }, key, undefined, maxAttempts))
 }
 
 async function candidateModels(settings: Settings, mode: keyof ModelCatalog, key?: string, catalog?: ModelCatalog) {
@@ -137,9 +137,12 @@ export const selectSpeechModel = (settings: Settings, key?: string) => selectedM
 
 const fallbackCodes = new Set(['QUOTA_EXCEEDED', 'NETWORK_ERROR', 'MODEL_UNAVAILABLE', 'GEMINI_FAILED'])
 
-async function generateStructuredWithModel<T extends z.ZodType>(settings: Settings, schema: T, instruction: string, input: string, key?: string, catalog?: ModelCatalog): Promise<{data: z.infer<T>; model: string}> {
+async function generateStructuredWithModel<T extends z.ZodType>(
+  settings: Settings, schema: T, instruction: string, input: string, key?: string, catalog?: ModelCatalog, maxAttempts?: number,
+): Promise<{data: z.infer<T>; model: string}> {
   const candidates = await candidateModels(settings, 'text', key, catalog)
   const automatic = !settings.textModel && candidates.length > 1
+  const attemptsPerModel = maxAttempts ?? (automatic ? 1 : 3)
   const jsonSchema = z.toJSONSchema(schema, {
     io: 'input',
     override: ({jsonSchema}) => {
@@ -176,7 +179,7 @@ async function generateStructuredWithModel<T extends z.ZodType>(settings: Settin
           response_format: {type: 'text', mime_type: 'application/json', schema: jsonSchema},
         }, {maxRetries: 0})
         return result.output_text
-      }, key, undefined, automatic && index + 1 < candidates.length ? 1 : 3)
+      }, key, undefined, index + 1 < candidates.length && automatic ? 1 : attemptsPerModel)
       lastError = undefined
       break
     } catch (error) {
@@ -241,4 +244,49 @@ export async function testConnection(settings: Settings, key?: string) {
   const audio = await connectionStep('Text đã phản hồi. Thử TTS' + modelLabel(ttsModel, key), () =>
     synthesize(settings, 'こんにちは。', ttsModel, key))
   return {...audio, textModel, ttsModel}
+}
+
+const deadKeyErrorCodes = new Set([
+  'INVALID_API_KEY', 'GEMINI_KEY_RESTRICTED', 'GEMINI_FREE_TIER_UNAVAILABLE',
+  'GEMINI_REGION_UNAVAILABLE', 'GEMINI_PROJECT_RESTRICTED', 'GEMINI_BILLING_REQUIRED',
+  'GEMINI_ACCESS_DENIED', 'MODEL_UNAVAILABLE',
+])
+
+export async function probeKeyHealth(key: string, settings: Settings): Promise<{
+  status: KeyHealthStatus
+  statusMessage: string
+  testedModel?: string
+}> {
+  try {
+    const probeSettings = {...settings, textModel: ''}
+    const catalog = await getModels(key, 1)
+    const textResult = await generateStructuredWithModel(
+      probeSettings,
+      z.object({ok: z.boolean()}),
+      'Return a JSON object with ok set to true.',
+      'Key health check.',
+      key,
+      catalog,
+      1,
+    )
+    return {
+      status: 'alive',
+      statusMessage: `Còn dùng được · phản hồi qua ${textResult.model}`,
+      testedModel: textResult.model,
+    }
+  } catch (error) {
+    if (error instanceof ApiError) {
+      if (error.code === 'QUOTA_EXCEEDED') {
+        return {status: 'exhausted', statusMessage: 'Hết quota / vượt giới hạn sử dụng (HTTP 429).'}
+      }
+      if (error.code === 'NETWORK_ERROR') {
+        return {status: 'error', statusMessage: error.message}
+      }
+      if (deadKeyErrorCodes.has(error.code)) {
+        return {status: 'dead', statusMessage: error.message}
+      }
+      return {status: 'dead', statusMessage: error.message}
+    }
+    return {status: 'error', statusMessage: 'Không thể kiểm tra khóa lúc này.'}
+  }
 }

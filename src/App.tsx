@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { AudioLines, BookOpen, ChevronRight, Download, Layers3, ListVideo, Monitor, Moon, Settings2, Sparkles, Sun } from 'lucide-react'
+import { ChevronRight, Download, Layers3, ListVideo, Monitor, Moon, Settings2, Sparkles, Sun } from 'lucide-react'
 import { BrowserRouter, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { StudioPage } from './pages/StudioPage'
 import { api } from './services/api'
@@ -14,8 +14,6 @@ const TemplatesPage = lazy(() => import('./pages/TemplatesPage').then((module) =
 const navigation = [
   { path: '/', title: 'AI Studio', icon: Sparkles },
   { path: '/templates', title: 'Templates', icon: Layers3 },
-  { path: '/kanji', title: 'Kanji Library', icon: BookOpen },
-  { path: '/audio', title: 'Audio Library', icon: AudioLines },
   { path: '/queue', title: 'Render Queue', icon: ListVideo },
   { path: '/settings', title: 'Settings', icon: Settings2 },
 ]

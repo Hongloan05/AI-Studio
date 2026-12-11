@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import type {TestContext} from 'node:test'
-import {checkKey, testConnection} from '../server/ai/gemini.ts'
+import {checkKey, probeKeyHealth, testConnection} from '../server/ai/gemini.ts'
 import {defaultSettings} from '../server/settings.ts'
 
 const fakeKey = 'test-only-placeholder'
@@ -158,4 +158,42 @@ test('automatic text selection falls back to the next newest model on quota or t
   assert.equal(result.textModel, 'gemini-3.8-flash')
   assert.equal(result.ttsModel, 'gemini-3.8-flash-tts')
   assert.equal(requests.length, 4)
+})
+
+test('probeKeyHealth classifies alive, dead, quota-exhausted, and network-error keys accurately', async context => {
+  context.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
+    const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url)
+    if (url.pathname === '/v1beta/models') {
+      return Response.json({models: [{name: 'models/gemini-4-hydrogen', supportedGenerationMethods: ['generateContent']}]})
+    }
+    return interactionOutput({type: 'text', text: '{"ok":true}'})
+  })
+  const alive = await probeKeyHealth(fakeKey, defaultSettings)
+  assert.equal(alive.status, 'alive')
+  assert.equal(alive.testedModel, 'gemini-4-hydrogen')
+
+  context.mock.restoreAll()
+  context.mock.method(globalThis, 'fetch', async () => Response.json({
+    error: {code: 400, status: 'INVALID_ARGUMENT', message: 'API key expired. API_KEY_EXPIRED'},
+  }, {status: 400}))
+  const dead = await probeKeyHealth(fakeKey, defaultSettings)
+  assert.equal(dead.status, 'dead')
+
+  context.mock.restoreAll()
+  context.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
+    const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url)
+    if (url.pathname === '/v1beta/models') {
+      return Response.json({models: [{name: 'models/gemini-4-hydrogen', supportedGenerationMethods: ['generateContent']}]})
+    }
+    return Response.json({error: {code: 429, status: 'RESOURCE_EXHAUSTED', message: 'Quota exceeded'}}, {status: 429})
+  })
+  const exhausted = await probeKeyHealth(fakeKey, defaultSettings)
+  assert.equal(exhausted.status, 'exhausted')
+
+  context.mock.restoreAll()
+  context.mock.method(globalThis, 'fetch', async () => {
+    throw Object.assign(new Error('network error'), {code: 'ETIMEDOUT'})
+  })
+  const offline = await probeKeyHealth(fakeKey, defaultSettings)
+  assert.equal(offline.status, 'error')
 })

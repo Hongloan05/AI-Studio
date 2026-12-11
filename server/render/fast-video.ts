@@ -101,6 +101,19 @@ async function duplicateOutput(source: string, target: string) {
   }
 }
 
+function logoIntersectsCountdownBox(theme: VideoProps['config']['theme'], width: number, height: number, box: CountdownRect) {
+  if (!theme.logoImage) return false
+  const padX = width * 0.035
+  const padY = height * 0.035
+  const safeW = width - padX * 2
+  const safeH = height - padY * 2
+  const logoW = safeW * (theme.logoSize / 100)
+  const logoH = safeH * (Math.min(45, theme.logoSize * 1.5) / 100)
+  const left = padX + (safeW - logoW) * (theme.logoX / 100)
+  const top = padY + (safeH - logoH) * (theme.logoY / 100)
+  return !(left + logoW < box.x - 2 || left > box.x + box.width + 2 || top + logoH < box.y - 2 || top > box.y + box.height + 2)
+}
+
 function isRectWithinBounds(rect: Record<string, unknown> | undefined, maxWidth: number, maxHeight: number) {
   return Boolean(
     rect
@@ -344,6 +357,9 @@ export async function renderFastVideo({
   signal.throwIfAborted()
 
   if (keyBuffers.size !== keyFrames.length || layouts.size !== scenes.length) {
+    return false
+  }
+  if ([...layouts.values()].some(layout => logoIntersectsCountdownBox(inputProps.config.theme, composition.width, composition.height, layout.box))) {
     return false
   }
 

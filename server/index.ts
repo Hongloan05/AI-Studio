@@ -6,7 +6,7 @@ import express from 'express'
 import type {ErrorRequestHandler, Response} from 'express'
 import {z} from 'zod'
 import {analysisSchema, hiraganaSchema, kanjiEntrySchema, templateSchema} from '../shared/contracts.ts'
-import {checkKey, getModels, testConnection} from './ai/gemini.ts'
+import {checkKey, getModels, probeKeyHealth, testConnection} from './ai/gemini.ts'
 import {audioPath, deleteAudio, generateAudio, listAudio, toWave} from './audio.ts'
 import {ApiError, dataDirectory, readJson, rootDirectory, writeAtomic, writeJson} from './core.ts'
 import {ensureDesktopExecutable} from './desktop-exe.ts'
@@ -14,7 +14,20 @@ import {importKanji, listKanji, saveKanji, deleteKanji} from './kanji/library.ts
 import {loadStrokes} from './kanji/strokes.ts'
 import {analyzePrompt, prepareVideo, validateAnalysis} from './pipeline.ts'
 import {RenderQueue} from './render/render-queue.ts'
-import {getSettings, removeKey, resolveOutputDirectory, saveSettings, settingsPatchSchema} from './settings.ts'
+import {
+  activateHistoryKey,
+  deleteHistoryKey,
+  getAllHistoryKeySecrets,
+  getHistoryKeySecret,
+  getSettings,
+  listKeyHistory,
+  recordHistoryKeyCheck,
+  removeKey,
+  resolveOutputDirectory,
+  revealHistoryKey,
+  saveSettings,
+  settingsPatchSchema,
+} from './settings.ts'
 import type {Template} from '../shared/contracts.ts'
 
 const allowedOrigins = new Set(['http://127.0.0.1:5173', 'http://localhost:5173', 'http://127.0.0.1:3001', 'http://localhost:3001'])
@@ -69,6 +82,36 @@ app.get('/api/desktop/exe', async (_request, response) => {
 app.get('/api/settings', async (_request, response) => response.json(await getSettings()))
 app.post('/api/settings', async (request, response) => response.json(await saveSettings(settingsPatchSchema.parse(request.body))))
 app.delete('/api/gemini/key', async (_request, response) => response.json(await removeKey()))
+const keyIdSchema = z.string().trim().min(1).max(100)
+app.get('/api/gemini/keys', async (_request, response) => response.json(await listKeyHistory()))
+app.post('/api/gemini/keys/check-all', async (_request, response) => {
+  const [settings, secrets] = await Promise.all([getSettings(), getAllHistoryKeySecrets()])
+  for (const item of secrets) {
+    const result = await probeKeyHealth(item.key, settings)
+    await recordHistoryKeyCheck(item.id, result)
+  }
+  response.set('Cache-Control', 'no-store').json(await listKeyHistory())
+})
+app.post('/api/gemini/keys/:id/reveal', async (request, response) => {
+  const id = keyIdSchema.parse(request.params.id)
+  response.set('Cache-Control', 'no-store').json(await revealHistoryKey(id))
+})
+app.post('/api/gemini/keys/:id/check', async (request, response) => {
+  const id = keyIdSchema.parse(request.params.id)
+  const [settings, secret] = await Promise.all([getSettings(), getHistoryKeySecret(id)])
+  const result = await probeKeyHealth(secret, settings)
+  const updated = await recordHistoryKeyCheck(id, result)
+  if (!updated) throw new ApiError(404, 'KEY_NOT_FOUND', 'Không tìm thấy API Key trong lịch sử.')
+  response.set('Cache-Control', 'no-store').json(updated)
+})
+app.post('/api/gemini/keys/:id/use', async (request, response) => {
+  const id = keyIdSchema.parse(request.params.id)
+  response.json(await activateHistoryKey(id))
+})
+app.delete('/api/gemini/keys/:id', async (request, response) => {
+  const id = keyIdSchema.parse(request.params.id)
+  response.json(await deleteHistoryKey(id))
+})
 app.post('/api/gemini/check-key', async (request, response) => {
   const {apiKey} = settingsPatchSchema.pick({apiKey: true}).parse(request.body ?? {})
   response.set('Cache-Control', 'no-store').json(await checkKey(apiKey))

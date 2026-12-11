@@ -149,7 +149,16 @@ input[type="range"] { width: 100%; accent-color: var(--accent-fill); }
 .job-progress { display: block; width: 100%; height: 8px; accent-color: var(--accent-fill); }
 .job-status { border-radius: 999px; padding: 4px 8px; background: var(--purple-surface); color: var(--accent); font-size: 11px; white-space: nowrap; }
 .job-status.completed { color: var(--green); background: var(--green-bg); }
+.job-status.warning { color: var(--amber); background: var(--amber-bg); }
 .job-status.failed, .job-status.cancelled { color: var(--red); background: var(--red-bg); }
+.key-history-list { display: grid; gap: 10px; }
+.key-history-row { border: 1px solid var(--line); border-radius: 11px; padding: 11px 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; background: var(--surface-2); }
+.key-history-meta { display: grid; gap: 5px; min-width: 0; flex: 1 1 240px; }
+.key-history-top { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.key-code { font: 12px/1.4 Consolas, monospace; color: var(--text); word-break: break-all; }
+.logo-preview-box { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface-2); }
+.logo-checker { width: 72px; height: 72px; flex: none; border-radius: 9px; border: 1px solid var(--line); display: grid; place-items: center; padding: 6px; background-color: #ffffff; background-image: linear-gradient(45deg, #e2e4ea 25%, transparent 25%), linear-gradient(-45deg, #e2e4ea 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #e2e4ea 75%), linear-gradient(-45deg, transparent 75%, #e2e4ea 75%); background-size: 12px 12px; background-position: 0 0, 0 6px, 6px -6px, -6px 0; }
+.logo-checker img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
 .job-video { display: block; width: 100%; max-width: 360px; max-height: 580px; border-radius: 10px; }
 .path { color: var(--muted); font: 11px/1.4 Consolas, monospace; overflow-wrap: anywhere; }
 .spin { animation: spin 1s linear infinite; }

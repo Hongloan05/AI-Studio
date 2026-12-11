@@ -256,6 +256,11 @@ export async function prepareVideo(
   }
   const {theme} = config
   const media = (url: string) => url.startsWith('/api/') ? origin + url : url
-  return {config: {...config, theme: {...theme, backgroundImage: media(theme.backgroundImage),
-    backgroundMusic: media(theme.backgroundMusic), countdownSound: media(theme.countdownSound), correctSound: media(theme.correctSound)}}, scenes}
+  return {config: {...config, theme: {...theme,
+    backgroundImage: media(theme.backgroundImage),
+    logoImage: media(theme.logoImage),
+    logoSourceImage: media(theme.logoSourceImage),
+    backgroundMusic: media(theme.backgroundMusic),
+    countdownSound: media(theme.countdownSound),
+    correctSound: media(theme.correctSound)}}, scenes}
 }

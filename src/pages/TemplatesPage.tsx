@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react'
-import { AudioLines, Clapperboard, Image, Layers3, Palette, Save, Trash2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { AudioLines, Clapperboard, Image, Layers3, Palette, Save, Sparkles, Trash2 } from 'lucide-react'
 import { defaultCountdownSound, defaultCorrectSound, defaultTheme } from '../../shared/contracts'
-import type { Settings, StrokeCharacter, Template, Theme, VideoProps } from '../../shared/contracts'
+import type { LogoPosition, Settings, StrokeCharacter, Template, Theme, VideoProps } from '../../shared/contracts'
 import { Button, Field, Message, NumberField, PageTitle, Panel, PanelTitle, Toggle } from '../components/Controls'
 import { PreviewPlayer } from '../components/PreviewPlayer'
 import { PreviewPoster } from '../components/PreviewPoster'
 import { api, getError } from '../services/api'
+import { processLogoImage } from '../services/logo-cutout'
 
 const presets: Template[] = [
   { id: 'preset:lavender', name: 'Lavender Quiz', theme: defaultTheme },
@@ -32,6 +33,16 @@ const volumes = [
   ['effectVolume', 'Hiệu ứng'],
 ] as const
 
+const logoPositionPresets: Array<{ id: LogoPosition; label: string; x?: number; y?: number }> = [
+  { id: 'top-left', label: 'Góc trên trái', x: 0, y: 0 },
+  { id: 'top-center', label: 'Trên giữa', x: 50, y: 0 },
+  { id: 'top-right', label: 'Góc trên phải', x: 100, y: 0 },
+  { id: 'bottom-left', label: 'Góc dưới trái', x: 0, y: 100 },
+  { id: 'bottom-center', label: 'Dưới giữa', x: 50, y: 100 },
+  { id: 'bottom-right', label: 'Góc dưới phải', x: 100, y: 100 },
+  { id: 'custom', label: 'Tùy chỉnh vị trí X / Y' },
+]
+
 function encodeFile(file: File) {
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader()
@@ -53,6 +64,7 @@ export function TemplatesPage() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [strokeError, setStrokeError] = useState('')
+  const logoCutTimerRef = useRef<number | undefined>(undefined)
 
   useEffect(() => {
     let active = true
@@ -70,12 +82,68 @@ export function TemplatesPage() {
     }, (error: unknown) => {
       if (active) setStrokeError(getError(error))
     })
-    return () => { active = false }
+    return () => {
+      active = false
+      window.clearTimeout(logoCutTimerRef.current)
+    }
   }, [])
 
   function update<K extends keyof Theme>(key: K, value: Theme[K]) {
     setTheme((previous) => ({ ...previous, [key]: value }))
     setNotice('')
+  }
+
+  function updateLogoPositionPreset(preset: LogoPosition) {
+    const match = logoPositionPresets.find((item) => item.id === preset)
+    setTheme((previous) => ({
+      ...previous,
+      logoPosition: preset,
+      ...(match?.x !== undefined ? { logoX: match.x } : {}),
+      ...(match?.y !== undefined ? { logoY: match.y } : {}),
+    }))
+    setNotice('')
+  }
+
+  async function regenerateLogoCutout(sourceUrl: string, nextOptions: { removeBg: boolean; tolerance: number; removeInnerHoles: boolean }) {
+    if (!sourceUrl) return
+    await run('logo', async () => {
+      const processed = await processLogoImage(sourceUrl, nextOptions)
+      const uploaded = await api<{ url: string }>('/assets', 'POST', { name: 'logo-cutout.png', content: processed.pngBase64 })
+      setTheme((previous) => ({ ...previous, logoImage: uploaded.url }))
+    })
+  }
+
+  function scheduleLogoCutout(nextTheme: Theme) {
+    window.clearTimeout(logoCutTimerRef.current)
+    const sourceUrl = nextTheme.logoSourceImage || nextTheme.logoImage
+    if (!sourceUrl) return
+    logoCutTimerRef.current = window.setTimeout(() => {
+      void regenerateLogoCutout(sourceUrl, {
+        removeBg: nextTheme.logoRemoveBg,
+        tolerance: nextTheme.logoBgTolerance,
+        removeInnerHoles: nextTheme.logoRemoveInnerBg,
+      })
+    }, 220)
+  }
+
+  async function uploadLogoFile(file: File) {
+    if (file.size > 25_000_000) throw new Error('Chọn tệp dưới 25 MB.')
+    const [rawProcessed, cutoutProcessed] = await Promise.all([
+      processLogoImage(file, { removeBg: false, tolerance: theme.logoBgTolerance, removeInnerHoles: theme.logoRemoveInnerBg }),
+      theme.logoRemoveBg
+        ? processLogoImage(file, { removeBg: true, tolerance: theme.logoBgTolerance, removeInnerHoles: theme.logoRemoveInnerBg })
+        : Promise.resolve(undefined),
+    ])
+    const originalUpload = await api<{ url: string }>('/assets', 'POST', { name: 'logo-source.png', content: rawProcessed.pngBase64 })
+    const finalUpload = cutoutProcessed
+      ? await api<{ url: string }>('/assets', 'POST', { name: 'logo-cutout.png', content: cutoutProcessed.pngBase64 })
+      : originalUpload
+    setTheme((previous) => ({
+      ...previous,
+      logoSourceImage: originalUpload.url,
+      logoImage: finalUpload.url,
+    }))
+    setNotice('Đã tải và ghép logo vào preview. Bấm "Dùng cho video mới" để áp dụng khi tạo video.')
   }
 
   async function run(action: string, work: () => Promise<void>) {
@@ -187,6 +255,76 @@ export function TemplatesPage() {
           </div>
         </Panel>
         <Panel>
+          <PanelTitle icon={<Sparkles />} title="Logo thương hiệu & Xóa nền tự động" />
+          <div className="stack">
+            <div className="file-actions">
+              <span>Ảnh logo (có nền hoặc trong suốt)<small>{theme.logoImage ? (theme.logoRemoveBg ? 'Đã tách nền tự động' : 'Giữ nguyên ảnh gốc') : 'Hỗ trợ PNG, JPG, WebP dưới 25 MB'}</small></span>
+              <div className="button-row">
+                <input type="file" aria-label="Tải ảnh logo" className="file-input" accept=".png,.jpg,.jpeg,.webp" disabled={!!busy} onChange={(event) => {
+                  const file = event.target.files?.[0]
+                  event.target.value = ''
+                  if (!file) return
+                  void run('logo', () => uploadLogoFile(file))
+                }} />
+                {theme.logoImage && <Button variant="quiet" className="button-icon" title="Gỡ logo" aria-label="Gỡ logo" disabled={!!busy} onClick={() => {
+                  setTheme((previous) => ({ ...previous, logoImage: '', logoSourceImage: '' }))
+                  setNotice('')
+                }}><Trash2 size={14} /></Button>}
+              </div>
+            </div>
+            {theme.logoImage && <div className="logo-preview-box">
+              <div className="logo-checker"><img src={theme.logoImage} alt="Xem trước logo sau khi xử lý nền" /></div>
+              <div className="stack" style={{ gap: 4 }}>
+                <strong style={{ fontSize: 13 }}>Logo sau khi xử lý nền</strong>
+                <small className="muted">Ảnh có nền trơn/viền trắng sẽ tự động được tách nền thành PNG trong suốt trước khi ghép vào video.</small>
+              </div>
+            </div>}
+            <div className="field-grid">
+              <Toggle label="Tự động xóa nền logo" checked={theme.logoRemoveBg} onChange={(checked) => {
+                const next = { ...theme, logoRemoveBg: checked }
+                setTheme(next)
+                setNotice('')
+                scheduleLogoCutout(next)
+              }} />
+              <Toggle label="Xóa cả nền cùng màu bên trong chữ" checked={theme.logoRemoveInnerBg} onChange={(checked) => {
+                const next = { ...theme, logoRemoveInnerBg: checked }
+                setTheme(next)
+                setNotice('')
+                if (next.logoRemoveBg) scheduleLogoCutout(next)
+              }} />
+              {theme.logoRemoveBg && <Field label={'Độ nhạy xóa nền · ' + theme.logoBgTolerance}>
+                <input type="range" min={5} max={90} step={1} value={theme.logoBgTolerance} onChange={(event) => {
+                  const next = { ...theme, logoBgTolerance: +event.target.value }
+                  setTheme(next)
+                  setNotice('')
+                  scheduleLogoCutout(next)
+                }} />
+              </Field>}
+              <Field label="Vị trí đặt logo"><select value={theme.logoPosition} onChange={(event) => updateLogoPositionPreset(event.target.value as LogoPosition)}>
+                {logoPositionPresets.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+              </select></Field>
+              <Field label={'Vị trí ngang (X) · ' + theme.logoX + '%'}>
+                <input type="range" min={0} max={100} step={1} value={theme.logoX} onChange={(event) => {
+                  setTheme((previous) => ({ ...previous, logoPosition: 'custom', logoX: +event.target.value }))
+                  setNotice('')
+                }} />
+              </Field>
+              <Field label={'Vị trí dọc (Y) · ' + theme.logoY + '%'}>
+                <input type="range" min={0} max={100} step={1} value={theme.logoY} onChange={(event) => {
+                  setTheme((previous) => ({ ...previous, logoPosition: 'custom', logoY: +event.target.value }))
+                  setNotice('')
+                }} />
+              </Field>
+              <Field label={'Kích thước logo · ' + theme.logoSize + '%'}>
+                <input type="range" min={4} max={40} step={1} value={theme.logoSize} onChange={(event) => update('logoSize', +event.target.value)} />
+              </Field>
+              <Field label={'Độ đậm logo · ' + Math.round(theme.logoOpacity * 100) + '%'}>
+                <input type="range" min={0.1} max={1} step={0.05} value={theme.logoOpacity} onChange={(event) => update('logoOpacity', +event.target.value)} />
+              </Field>
+            </div>
+          </div>
+        </Panel>
+        <Panel>
           <PanelTitle icon={<Image />} title="Ảnh nền và âm thanh" />
           {assets.map(([key, label, accept]) => {
             const defaultAsset = key === 'countdownSound' ? defaultCountdownSound : key === 'correctSound' ? defaultCorrectSound : ''
@@ -227,4 +365,3 @@ export function TemplatesPage() {
     </div>
   </>
 }
-

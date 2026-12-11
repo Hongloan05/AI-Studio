@@ -1,19 +1,38 @@
 import { useEffect, useState } from 'react'
-import { AudioLines, Download, Eye, EyeOff, FolderOpen, KeyRound, Link2, Monitor, Save, Settings2, Trash2, Volume2 } from 'lucide-react'
-import type { AudioEntry, Settings } from '../../shared/contracts'
+import { AudioLines, Download, Eye, EyeOff, FolderOpen, KeyRound, Link2, Monitor, RefreshCw, Save, Settings2, ShieldCheck, Trash2, Volume2 } from 'lucide-react'
+import type { ApiKeyHistoryItem, AudioEntry, KeyHealthStatus, Settings } from '../../shared/contracts'
 import { Button, Field, Message, NumberField, PageTitle, Panel, PanelTitle, Toggle } from '../components/Controls'
 import { api, formatDuration, getError } from '../services/api'
 
 const voices = ['Zephyr', 'Puck', 'Charon', 'Kore', 'Fenrir', 'Leda', 'Orus', 'Aoede', 'Callirrhoe', 'Autonoe', 'Enceladus', 'Iapetus', 'Umbriel', 'Algieba', 'Despina', 'Erinome', 'Algenib', 'Rasalgethi', 'Laomedeia', 'Achernar', 'Alnilam', 'Schedar', 'Gacrux', 'Pulcherrima', 'Achird', 'Zubenelgenubi', 'Vindemiatrix', 'Sadachbia', 'Sadaltager', 'Sulafat']
 type Models = { text: string[]; tts: string[]; recommended?: { text: string; tts: string } }
 type ConnectionTest = { ok: boolean; text: boolean; tts: boolean; textModel?: string; ttsModel?: string }
-type Action = 'models' | 'test' | 'save-key' | 'check-key' | 'remove' | 'save' | 'exe' | AudioEntry['kind']
+type Action = 'models' | 'test' | 'save-key' | 'check-key' | 'remove' | 'save' | 'exe' | 'check-all-keys' | 'check-row-key' | 'use-key' | 'delete-key' | AudioEntry['kind']
 type Feedback = { action: Action | 'load'; tone: 'error' | 'success'; message: string }
+
+const keyStatusLabels: Record<KeyHealthStatus, string> = {
+  unknown: 'Chưa kiểm tra',
+  alive: 'Còn dùng được',
+  exhausted: 'Hết quota',
+  dead: 'Đã chết',
+  error: 'Lỗi kiểm tra',
+}
+
+const keyStatusClasses: Record<KeyHealthStatus, string> = {
+  unknown: 'job-status',
+  alive: 'job-status completed',
+  exhausted: 'job-status warning',
+  dead: 'job-status failed',
+  error: 'job-status warning',
+}
 
 export function SettingsPage() {
   const [draft, setDraft] = useState<Settings>()
   const [apiKey, setApiKey] = useState('')
   const [showKey, setShowKey] = useState(false)
+  const [keyHistory, setKeyHistory] = useState<ApiKeyHistoryItem[]>([])
+  const [revealedKeys, setRevealedKeys] = useState<Record<string, string>>({})
+  const [checkingKeyId, setCheckingKeyId] = useState('')
   const [models, setModels] = useState<Models>({ text: [], tts: [] })
   const [testReading, setTestReading] = useState('しぜん')
   const [samples, setSamples] = useState<Partial<Record<AudioEntry['kind'], AudioEntry>>>({})
@@ -22,12 +41,17 @@ export function SettingsPage() {
 
   const key = apiKey.trim()
   const hasCredential = Boolean(key || draft?.hasApiKey)
+  const activeKeyItem = keyHistory.find((item) => item.active)
 
   useEffect(() => {
     let active = true
-    void api<Settings>('/settings').then((value) => {
+    void Promise.all([
+      api<Settings>('/settings'),
+      api<ApiKeyHistoryItem[]>('/gemini/keys').catch(() => [] as ApiKeyHistoryItem[]),
+    ]).then(([value, keys]) => {
       if (!active) return
       setDraft(value)
+      setKeyHistory(keys)
       if (value.hasApiKey) {
         void api<Models>('/gemini/models').then((available) => {
           if (active) setModels(available)
@@ -38,6 +62,14 @@ export function SettingsPage() {
     })
     return () => { active = false }
   }, [])
+
+  async function refreshKeyHistory() {
+    try {
+      setKeyHistory(await api<ApiKeyHistoryItem[]>('/gemini/keys'))
+    } catch {
+      // Ignore secondary refresh error.
+    }
+  }
 
   function update(changes: Partial<Settings>) {
     setDraft((current) => current && { ...current, ...changes })
@@ -79,7 +111,78 @@ export function SettingsPage() {
       setDraft((current) => current && { ...current, hasApiKey: settings.hasApiKey })
       setApiKey('')
       setShowKey(false)
+      await refreshKeyHistory()
       return 'Đã lưu API Key trên máy.'
+    })
+  }
+
+  async function toggleRevealHistoryKey(id: string) {
+    if (revealedKeys[id]) {
+      setRevealedKeys((previous) => {
+        const next = { ...previous }
+        delete next[id]
+        return next
+      })
+      return
+    }
+    try {
+      const result = await api<{ id: string; key: string }>('/gemini/keys/' + encodeURIComponent(id) + '/reveal', 'POST')
+      setRevealedKeys((previous) => ({ ...previous, [id]: result.key }))
+    } catch (error) {
+      setFeedback({ action: 'check-row-key', tone: 'error', message: getError(error) })
+    }
+  }
+
+  async function checkSingleHistoryKey(id: string) {
+    setCheckingKeyId(id)
+    try {
+      await submit('check-row-key', async () => {
+        const updated = await api<ApiKeyHistoryItem>('/gemini/keys/' + encodeURIComponent(id) + '/check', 'POST')
+        setKeyHistory((items) => items.map((item) => item.id === updated.id ? updated : item))
+        return `${updated.masked}: ${keyStatusLabels[updated.status]}${updated.statusMessage ? ' — ' + updated.statusMessage : ''}`
+      })
+    } finally {
+      setCheckingKeyId('')
+    }
+  }
+
+  async function checkAllHistoryKeys() {
+    if (!keyHistory.length) return
+    await submit('check-all-keys', async () => {
+      const updated = await api<ApiKeyHistoryItem[]>('/gemini/keys/check-all', 'POST')
+      setKeyHistory(updated)
+      const alive = updated.filter((item) => item.status === 'alive').length
+      const deadOrExhausted = updated.filter((item) => item.status === 'dead' || item.status === 'exhausted').length
+      return `Đã kiểm tra ${updated.length} key: ${alive} key còn sống, ${deadOrExhausted} key đã chết / hết quota.`
+    })
+  }
+
+  async function activateHistoryKey(id: string) {
+    await submit('use-key', async () => {
+      const result = await api<{ settings: Settings; keys: ApiKeyHistoryItem[] }>('/gemini/keys/' + encodeURIComponent(id) + '/use', 'POST')
+      setDraft(result.settings)
+      setKeyHistory(result.keys)
+      setModels({ text: [], tts: [] })
+      return 'Đã chuyển sang sử dụng API Key đã chọn.'
+    })
+  }
+
+  async function deleteHistoryKey(item: ApiKeyHistoryItem) {
+    const promptText = item.active
+      ? 'Key này đang được sử dụng làm khóa chính. Xóa khỏi máy và lịch sử?'
+      : 'Xóa API Key này khỏi lịch sử trên máy?'
+    if (!window.confirm(promptText)) return
+    await submit('delete-key', async () => {
+      const result = await api<{ settings: Settings; keys: ApiKeyHistoryItem[] }>('/gemini/keys/' + encodeURIComponent(item.id), 'DELETE')
+      setDraft(result.settings)
+      setKeyHistory(result.keys)
+      setRevealedKeys((previous) => {
+        const next = { ...previous }
+        delete next[item.id]
+        return next
+      })
+      if (item.active) setModels({ text: [], tts: [] })
+      return 'Đã xóa key khỏi lịch sử.'
     })
   }
 
@@ -154,6 +257,7 @@ export function SettingsPage() {
           setDraft(await api<Settings>('/settings', 'POST', body()))
           setApiKey('')
           setShowKey(false)
+          await refreshKeyHistory()
           return 'Đã lưu cấu hình local.'
         })
       }}>
@@ -181,13 +285,25 @@ export function SettingsPage() {
                     placeholder={draft.hasApiKey ? 'Đã lưu khóa · nhập để thay đổi' : 'Nhập Gemini API Key'} />
                 </Field>
               </div>
-              <Button variant="quiet" className="button-icon" onClick={() => setShowKey(!showKey)} title={showKey ? 'Ẩn khóa' : 'Hiện khóa'} aria-label={showKey ? 'Ẩn khóa' : 'Hiện khóa'}>
-                {showKey ? <EyeOff size={17} /> : <Eye size={17} />}
+              <Button variant="quiet" className="button-icon" onClick={() => {
+                if (!key && activeKeyItem) {
+                  void toggleRevealHistoryKey(activeKeyItem.id)
+                  return
+                }
+                setShowKey(!showKey)
+              }} title={(!key && activeKeyItem ? revealedKeys[activeKeyItem.id] : showKey) ? 'Ẩn khóa' : 'Hiện khóa'} aria-label={(!key && activeKeyItem ? revealedKeys[activeKeyItem.id] : showKey) ? 'Ẩn khóa' : 'Hiện khóa'}>
+                {(!key && activeKeyItem ? revealedKeys[activeKeyItem.id] : showKey) ? <EyeOff size={17} /> : <Eye size={17} />}
               </Button>
               <Button variant="primary" busy={busy === 'save-key'} disabled={!!busy || !key} onClick={() => void saveKey()}>Lưu key</Button>
               <Button busy={busy === 'check-key'} disabled={!!busy || !hasCredential} onClick={() => void checkKey()}>Kiểm tra key</Button>
             </div>
-            <p className="muted" id="key-storage">{draft.hasApiKey ? 'Khóa đã được mã hóa bằng Windows DPAPI. Nhập khóa mới để thay thế.' : 'Khóa được lưu trong kho mã hóa của tài khoản Windows hiện tại.'}</p>
+            <p className="muted" id="key-storage">
+              {!key && activeKeyItem && revealedKeys[activeKeyItem.id]
+                ? <>Khóa đang dùng: <code className="key-code">{revealedKeys[activeKeyItem.id]}</code></>
+                : draft.hasApiKey
+                  ? 'Khóa đã được mã hóa bằng Windows DPAPI. Nhập khóa mới để thay thế.'
+                  : 'Khóa được lưu trong kho mã hóa của tài khoản Windows hiện tại.'}
+            </p>
             {(feedback?.action === 'save-key' || feedback?.action === 'check-key') && <Message tone={feedback.tone}>{feedback.message}</Message>}
             <div className="field-grid">
               <Field label="Text Model"><select value={draft.textModel} disabled={!!busy} onChange={(event) => update({ textModel: event.target.value })}>
@@ -216,6 +332,7 @@ export function SettingsPage() {
                   setApiKey('')
                   setShowKey(false)
                   setModels({ text: [], tts: [] })
+                  await refreshKeyHistory()
                   return 'Đã xóa API Key.'
                 })
               }}><Trash2 size={15} /> Remove API Key</Button>}
@@ -223,6 +340,54 @@ export function SettingsPage() {
             <p className="muted">Test Connection thử tạo nội dung bằng Text Model và âm thanh bằng TTS Model.</p>
             {busy === 'test' && <p className="muted" role="status">Đang kiểm tra khả năng sinh nội dung và tạo WAV bằng Gemini…</p>}
             {feedback && ['models', 'test', 'remove'].includes(feedback.action) && <Message tone={feedback.tone}>{feedback.message}</Message>}
+            <details className="config" open>
+              <summary>Lịch sử API Key đã thêm ({keyHistory.length})</summary>
+              <div className="stack">
+                <div className="composer-footer" style={{ marginTop: 0 }}>
+                  <small className="muted">Theo dõi các khóa đã lưu (mã hóa bằng DPAPI), bấm mắt để ẩn/hiện số key hoặc kiểm tra key còn sống hay đã chết.</small>
+                  <Button busy={busy === 'check-all-keys'} disabled={!!busy || !keyHistory.length} onClick={() => void checkAllHistoryKeys()}>
+                    <ShieldCheck size={15} /> Kiểm tra tất cả key
+                  </Button>
+                </div>
+                {feedback && ['check-all-keys', 'check-row-key', 'use-key', 'delete-key'].includes(feedback.action) && (
+                  <Message tone={feedback.tone}>{feedback.message}</Message>
+                )}
+                {!keyHistory.length && <p className="muted">Chưa có key nào trong lịch sử.</p>}
+                {!!keyHistory.length && <div className="key-history-list">
+                  {keyHistory.map((item) => {
+                    const revealed = revealedKeys[item.id]
+                    return <div className="key-history-row" key={item.id}>
+                      <div className="key-history-meta">
+                        <div className="key-history-top">
+                          <code className="key-code">{revealed ?? item.masked}</code>
+                          {item.active && <span className="job-status">Đang dùng</span>}
+                          <span className={keyStatusClasses[item.status]}>{keyStatusLabels[item.status]}</span>
+                        </div>
+                        <small className="muted">
+                          Thêm: {new Date(item.addedAt).toLocaleString('vi-VN')}
+                          {item.lastCheckedAt && <> · Check: {new Date(item.lastCheckedAt).toLocaleString('vi-VN')}</>}
+                          {item.statusMessage && <> · {item.statusMessage}</>}
+                        </small>
+                      </div>
+                      <div className="button-row">
+                        <Button variant="quiet" className="button-icon" disabled={!!busy} onClick={() => void toggleRevealHistoryKey(item.id)}
+                          title={revealed ? 'Ẩn số key' : 'Hiện số key'} aria-label={revealed ? 'Ẩn số key' : 'Hiện số key'}>
+                          {revealed ? <EyeOff size={16} /> : <Eye size={16} />}
+                        </Button>
+                        <Button busy={busy === 'check-row-key' && checkingKeyId === item.id} disabled={!!busy} onClick={() => void checkSingleHistoryKey(item.id)}>
+                          <RefreshCw size={14} /> Kiểm tra
+                        </Button>
+                        {!item.active && <Button disabled={!!busy} onClick={() => void activateHistoryKey(item.id)}>Dùng key này</Button>}
+                        <Button variant="danger" className="button-icon" disabled={!!busy} onClick={() => void deleteHistoryKey(item)}
+                          title="Xóa khỏi lịch sử" aria-label="Xóa khỏi lịch sử">
+                          <Trash2 size={15} />
+                        </Button>
+                      </div>
+                    </div>
+                  })}
+                </div>}
+              </div>
+            </details>
           </div>
         </Panel>
         <div className="two-col">

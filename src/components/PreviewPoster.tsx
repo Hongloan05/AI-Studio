@@ -1,4 +1,4 @@
-﻿import type { CSSProperties } from 'react'
+import type { CSSProperties } from 'react'
 import type { Theme } from '../../shared/contracts'
 
 export function PreviewPoster({ theme, questionText = 'これはなんですか？' }: { theme?: Theme; questionText?: string }) {
@@ -14,6 +14,18 @@ export function PreviewPoster({ theme, questionText = 'これはなんですか�
   } as CSSProperties : undefined
 
   return <div className="poster" style={style} aria-label="Mẫu bố cục video tĩnh">
+    {theme?.logoImage && <div aria-hidden="true" style={{ position: 'absolute', inset: '3.5%', pointerEvents: 'none', zIndex: 2 }}>
+      <img src={theme.logoImage} alt="" style={{
+        position: 'absolute',
+        left: `${theme.logoX}%`,
+        top: `${theme.logoY}%`,
+        transform: `translate(-${theme.logoX}%, -${theme.logoY}%)`,
+        width: `${theme.logoSize}%`,
+        maxHeight: `${Math.min(45, theme.logoSize * 1.5)}%`,
+        objectFit: 'contain',
+        opacity: theme.logoOpacity,
+      }} />
+    </div>}
     <div className="poster-title">JAPANESE KANJI QUIZ</div>
     <div className="poster-count">01 / 05</div>
     <p className="poster-question" lang="ja" style={theme ? { fontSize: Math.min(24, Math.max(12, theme.fontSize / 6)) } : undefined}>{questionText}</p>

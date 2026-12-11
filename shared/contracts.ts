@@ -7,6 +7,13 @@ export const soundAssetUrlSchema = z.string().regex(/^(?:\/api\/assets\/[a-f0-9]
 const color = z.string().regex(/^#[\da-f]{6}$/i)
 const volume = z.number().min(0).max(1)
 
+export const logoPositionSchema = z.enum([
+  'top-left', 'top-center', 'top-right',
+  'bottom-left', 'bottom-center', 'bottom-right',
+  'custom',
+])
+export type LogoPosition = z.infer<typeof logoPositionSchema>
+
 export const themeSchema = z.object({
   backgroundColor: color, primaryColor: color, correctColor: color, textColor: color,
   strokeColor: color, strokeWidth: z.number().min(1).max(12),
@@ -16,6 +23,16 @@ export const themeSchema = z.object({
   backgroundImage: assetUrlSchema, backgroundMusic: soundAssetUrlSchema, countdownSound: soundAssetUrlSchema,
   correctSound: soundAssetUrlSchema, musicVolume: volume, questionVolume: volume,
   answerVolume: volume, effectVolume: volume,
+  logoImage: assetUrlSchema.default(''),
+  logoSourceImage: assetUrlSchema.default(''),
+  logoRemoveBg: z.boolean().default(true),
+  logoBgTolerance: z.number().min(5).max(90).default(32),
+  logoRemoveInnerBg: z.boolean().default(false),
+  logoPosition: logoPositionSchema.default('top-right'),
+  logoX: z.number().min(0).max(100).default(100),
+  logoY: z.number().min(0).max(100).default(0),
+  logoSize: z.number().min(4).max(40).default(14),
+  logoOpacity: z.number().min(0.1).max(1).default(1),
 })
 export type Theme = z.infer<typeof themeSchema>
 
@@ -25,6 +42,8 @@ export const defaultTheme: Theme = {
   countdownStyle: 'both', layout: 'classic', showMeaning: false, watermark: 'Kanji AI Studio',
   backgroundImage: '', backgroundMusic: '', countdownSound: defaultCountdownSound, correctSound: defaultCorrectSound,
   musicVolume: 0.15, questionVolume: 1, answerVolume: 1, effectVolume: 0.4,
+  logoImage: '', logoSourceImage: '', logoRemoveBg: true, logoBgTolerance: 32, logoRemoveInnerBg: false,
+  logoPosition: 'top-right', logoX: 100, logoY: 0, logoSize: 14, logoOpacity: 1,
 }
 const dimension = z.number().int().min(240).max(2160).multipleOf(2)
 const resolution = z.object({width: dimension, height: dimension})
@@ -96,4 +115,20 @@ export const templateSchema = z.object({
   theme: themeSchema, strokeAnimation: z.boolean().optional(),
 })
 export type Template = z.infer<typeof templateSchema>
+
+export const keyHealthStatusSchema = z.enum(['unknown', 'alive', 'exhausted', 'dead', 'error'])
+export type KeyHealthStatus = z.infer<typeof keyHealthStatusSchema>
+
+export const apiKeyHistoryItemSchema = z.object({
+  id: z.string().min(1),
+  masked: z.string().min(1),
+  active: z.boolean(),
+  addedAt: z.string(),
+  lastUsedAt: z.string(),
+  lastCheckedAt: z.string().optional(),
+  status: keyHealthStatusSchema,
+  statusMessage: z.string().optional(),
+  testedModel: z.string().optional(),
+})
+export type ApiKeyHistoryItem = z.infer<typeof apiKeyHistoryItemSchema>
 export interface AudioEntry {id: string; text: string; kind: 'question' | 'answer'; duration: number; url: string}
