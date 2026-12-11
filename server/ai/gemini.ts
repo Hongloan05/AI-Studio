@@ -31,10 +31,48 @@ const isLegacyModel = (model: string) => /^gemini-2\./i.test(model)
 
 type ModelCatalog = {text: string[]; tts: string[]}
 
-// Prefer general-purpose text and single-speaker TTS from the account's catalog.
+// Prefer newest general-purpose text and single-speaker TTS from the account's catalog.
 const preferredModels = {
-  text: ['gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'],
-  tts: ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts'],
+  text: [
+    'gemini-4-hydrogen',
+    'gemini-4-neon',
+    'gemini-4-carbon',
+    'gemini-4-argon',
+    'gemini-3.8-flash',
+    'gemini-3.7-flash',
+    'gemini-3.6-flash',
+    'gemini-3.5-flash',
+    'gemini-3.5-flash-lite',
+    'gemini-3.1-flash-lite',
+  ],
+  tts: [
+    'gemini-3.8-flash-tts',
+    'gemini-3.8-flash-lite-tts',
+    'gemini-3.1-flash-tts-preview',
+    'gemini-2.5-pro-preview-tts',
+    'gemini-2.5-flash-preview-tts',
+  ],
+}
+
+function modelVersionScore(name: string) {
+  const match = /^gemini-(\d+)(?:\.(\d+))?/i.exec(name)
+  if (!match) return 0
+  return Number(match[1]) * 100 + Number(match[2] ?? 0)
+}
+
+function rankModels(available: readonly string[], mode: keyof ModelCatalog) {
+  const preferred = preferredModels[mode]
+  const preferredSet = new Set(preferred)
+  const orderedPreferred = preferred.filter((name) => available.includes(name))
+  const remaining = available
+    .filter((name) => !preferredSet.has(name))
+    .sort((a, b) => {
+      const aPreview = /preview|experimental|-exp|latest/.test(a) ? 1 : 0
+      const bPreview = /preview|experimental|-exp|latest/.test(b) ? 1 : 0
+      if (aPreview !== bPreview) return aPreview - bPreview
+      return modelVersionScore(b) - modelVersionScore(a) || b.localeCompare(a)
+    })
+  return [...orderedPreferred, ...remaining]
 }
 
 async function connectionStep<T>(label: string, operation: () => Promise<T>) {
@@ -69,24 +107,39 @@ export async function getModels(key?: string) {
       else if (model.supportedActions?.some((action) => ['generateContent', 'createInteraction', 'interact'].includes(action))
         && !/(image|embedding|live|audio|computer.?use|robotics|agent|decision|transcri|omni|nano-banana|deep-research)/i.test(name)) text.push(name)
     }
-    return {text: text.sort(), tts: tts.sort()}
+    const sortedText = text.sort()
+    const sortedTts = tts.sort()
+    return {
+      text: sortedText,
+      tts: sortedTts,
+      recommended: {
+        text: rankModels(sortedText, 'text')[0] ?? '',
+        tts: rankModels(sortedTts, 'tts')[0] ?? '',
+      },
+    }
   }, key))
 }
 
-async function selectedModel(settings: Settings, mode: keyof ModelCatalog, key?: string, catalog?: ModelCatalog) {
+async function candidateModels(settings: Settings, mode: keyof ModelCatalog, key?: string, catalog?: ModelCatalog) {
   const configured = mode === 'text' ? settings.textModel : settings.ttsModel
-  if (configured) return modelName(configured)
+  if (configured) return [modelName(configured)]
   const available = (catalog ?? await getModels(key))[mode]
-  const model = preferredModels[mode].find((name) => available.includes(name))
-    ?? available.find((name) => !/preview|experimental|-exp|latest/.test(name)) ?? available[0]
-  if (!model) throw new ApiError(400, 'MODEL_UNAVAILABLE', 'Model unavailable. Chọn model Gemini phù hợp trong Settings.')
-  return model
+  const ranked = rankModels(available, mode)
+  if (!ranked.length) throw new ApiError(400, 'MODEL_UNAVAILABLE', 'Model unavailable. Chọn model Gemini phù hợp trong Settings.')
+  return ranked
+}
+
+async function selectedModel(settings: Settings, mode: keyof ModelCatalog, key?: string, catalog?: ModelCatalog) {
+  return (await candidateModels(settings, mode, key, catalog))[0]
 }
 
 export const selectSpeechModel = (settings: Settings, key?: string) => selectedModel(settings, 'tts', key)
 
-export async function generateStructured<T extends z.ZodType>(settings: Settings, schema: T, instruction: string, input: string, key?: string): Promise<z.infer<T>> {
-  const model = await selectedModel(settings, 'text', key)
+const fallbackCodes = new Set(['QUOTA_EXCEEDED', 'NETWORK_ERROR', 'MODEL_UNAVAILABLE', 'GEMINI_FAILED'])
+
+async function generateStructuredWithModel<T extends z.ZodType>(settings: Settings, schema: T, instruction: string, input: string, key?: string, catalog?: ModelCatalog): Promise<{data: z.infer<T>; model: string}> {
+  const candidates = await candidateModels(settings, 'text', key, catalog)
+  const automatic = !settings.textModel && candidates.length > 1
   const jsonSchema = z.toJSONSchema(schema, {
     io: 'input',
     override: ({jsonSchema}) => {
@@ -103,25 +156,47 @@ export async function generateStructured<T extends z.ZodType>(settings: Settings
     },
   })
   delete jsonSchema.$schema
-  const text = await withGemini(async (client) => {
-    if (isLegacyModel(model)) {
-      const result = await client.models.generateContent({
-        model, contents: input,
-        config: {systemInstruction: instruction, responseMimeType: 'application/json', responseJsonSchema: jsonSchema},
-      })
-      return result.text
+
+  let text: string | undefined
+  let usedModel = candidates[0]
+  let lastError: unknown
+  for (const [index, model] of candidates.entries()) {
+    usedModel = model
+    try {
+      text = await withGemini(async (client) => {
+        if (isLegacyModel(model)) {
+          const result = await client.models.generateContent({
+            model, contents: input,
+            config: {systemInstruction: instruction, responseMimeType: 'application/json', responseJsonSchema: jsonSchema},
+          })
+          return result.text
+        }
+        const result = await client.interactions.create({
+          model, input, system_instruction: instruction, store: false,
+          response_format: {type: 'text', mime_type: 'application/json', schema: jsonSchema},
+        }, {maxRetries: 0})
+        return result.output_text
+      }, key, undefined, automatic && index + 1 < candidates.length ? 1 : 3)
+      lastError = undefined
+      break
+    } catch (error) {
+      lastError = error
+      if (!automatic || !(error instanceof ApiError) || !fallbackCodes.has(error.code) || index + 1 >= candidates.length) {
+        throw error
+      }
     }
-    const result = await client.interactions.create({
-      model, input, system_instruction: instruction, store: false,
-      response_format: {type: 'text', mime_type: 'application/json', schema: jsonSchema},
-    }, {maxRetries: 0})
-    return result.output_text
-  }, key)
+  }
+  if (lastError) throw lastError
+
   try {
-    return schema.parse(JSON.parse(text ?? ''))
+    return {data: schema.parse(JSON.parse(text ?? '')), model: usedModel}
   } catch {
     throw new ApiError(502, 'INVALID_GEMINI_RESPONSE', 'Gemini trả về dữ liệu không hợp lệ. Hãy thử lại hoặc diễn đạt prompt cụ thể hơn.')
   }
+}
+
+export async function generateStructured<T extends z.ZodType>(settings: Settings, schema: T, instruction: string, input: string, key?: string, catalog?: ModelCatalog): Promise<z.infer<T>> {
+  return (await generateStructuredWithModel(settings, schema, instruction, input, key, catalog)).data
 }
 
 export async function synthesize(settings: Settings, text: string, model: string, key?: string, signal?: AbortSignal) {
@@ -155,11 +230,12 @@ export async function synthesize(settings: Settings, text: string, model: string
 
 export async function testConnection(settings: Settings, key?: string) {
   // A single catalog snapshot suffices for both automatic selections.
-  const catalog = !settings.textModel ? await getModels(key) : undefined
-  const textModel = await connectionStep('Chọn model Text', () => selectedModel(settings, 'text', key, catalog))
-  await connectionStep('Thử Text' + modelLabel(textModel, key), () =>
-    generateStructured({...settings, textModel}, z.object({ok: z.boolean()}),
-      'Return a JSON object with ok set to true.', 'Connection test.', key))
+  const catalog = (!settings.textModel || !settings.ttsModel) ? await getModels(key) : undefined
+  const initialTextModel = await connectionStep('Chọn model Text', () => selectedModel(settings, 'text', key, catalog))
+  const textResult = await connectionStep('Thử Text' + modelLabel(initialTextModel, key), () =>
+    generateStructuredWithModel(settings, z.object({ok: z.boolean()}),
+      'Return a JSON object with ok set to true.', 'Connection test.', key, catalog))
+  const textModel = textResult.model
   const ttsModel = await connectionStep('Text đã phản hồi. Chọn model TTS', () =>
     selectedModel(settings, 'tts', key, catalog))
   const audio = await connectionStep('Text đã phản hồi. Thử TTS' + modelLabel(ttsModel, key), () =>

@@ -5,8 +5,9 @@ import {checkKey, testConnection} from '../server/ai/gemini.ts'
 import {defaultSettings} from '../server/settings.ts'
 
 const fakeKey = 'test-only-placeholder'
-const textModel = 'gemini-3.5-flash-lite'
-const modernTts = 'gemini-3.8-flash-lite-tts'
+const textModel = 'gemini-4-hydrogen'
+const modernTts = 'gemini-3.8-flash-tts'
+const liteTts = 'gemini-3.8-flash-lite-tts'
 const legacyTts = 'gemini-3.1-flash-tts-preview'
 const pcm = Buffer.alloc(2_400, 0x21)
 const pcmMime = 'audio/L16;rate=24000;codec=pcm'
@@ -41,10 +42,10 @@ function interceptGemini(context: TestContext, responseFor: (request: Request) =
   return requests
 }
 
-test('automatic Gemini connection discovers once and tests general text and modern Japanese TTS', async context => {
+test('automatic Gemini connection discovers once and tests newest general text and full Japanese TTS', async context => {
   const models = [
-    'gemini-4-hydrogen', textModel, 'gemini-3.1-pro-preview', 'gemini-transcribe-1', 'gemini-nano-banana-3',
-    'gemini-omni-1.2-flash', modernTts, 'gemini-3.8-flash-tts', legacyTts, 'gemini-2.5-pro-preview-tts',
+    'gemini-3.5-flash-lite', textModel, 'gemini-3.1-pro-preview', 'gemini-transcribe-1', 'gemini-nano-banana-3',
+    'gemini-omni-1.2-flash', liteTts, modernTts, legacyTts, 'gemini-2.5-pro-preview-tts',
   ]
   const requests = interceptGemini(context, async request => {
     if (request.method === 'GET') {
@@ -58,7 +59,7 @@ test('automatic Gemini connection discovers once and tests general text and mode
   })
 
   const result = await testConnection(defaultSettings, fakeKey)
-  assert.ok([textModel, 'gemini-4-hydrogen'].includes(result.textModel))
+  assert.equal(result.textModel, textModel)
   assert.equal(result.ttsModel, modernTts)
   assert.deepEqual(result.bytes, pcm)
   assert.equal(result.mime, pcmMime)
@@ -135,4 +136,26 @@ test('failed TTS verification reports successful Text and the selected TTS model
     return true
   })
   assert.equal(requests.length, 2)
+})
+
+test('automatic text selection falls back to the next newest model on quota or transient unavailability', async context => {
+  const requests = interceptGemini(context, async request => {
+    if (request.method === 'GET') {
+      return Response.json({models: [
+        {name: 'models/gemini-4-hydrogen', supportedGenerationMethods: ['generateContent']},
+        {name: 'models/gemini-3.8-flash', supportedGenerationMethods: ['generateContent']},
+        {name: 'models/gemini-3.8-flash-tts', supportedGenerationMethods: ['generateContent']},
+      ]})
+    }
+    const body = await request.json()
+    if (body.model === 'gemini-4-hydrogen') {
+      return Response.json({error: {code: 429, status: 'RESOURCE_EXHAUSTED', message: 'Quota exceeded'}}, {status: 429})
+    }
+    if (body.response_format?.type === 'text') return interactionOutput({type: 'text', text: '{"ok":true}'})
+    return interactionOutput({type: 'audio', mime_type: pcmMime, data: pcm.toString('base64')})
+  })
+  const result = await testConnection(defaultSettings, fakeKey)
+  assert.equal(result.textModel, 'gemini-3.8-flash')
+  assert.equal(result.ttsModel, 'gemini-3.8-flash-tts')
+  assert.equal(requests.length, 4)
 })

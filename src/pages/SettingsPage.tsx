@@ -5,7 +5,7 @@ import { Button, Field, Message, NumberField, PageTitle, Panel, PanelTitle, Togg
 import { api, formatDuration, getError } from '../services/api'
 
 const voices = ['Zephyr', 'Puck', 'Charon', 'Kore', 'Fenrir', 'Leda', 'Orus', 'Aoede', 'Callirrhoe', 'Autonoe', 'Enceladus', 'Iapetus', 'Umbriel', 'Algieba', 'Despina', 'Erinome', 'Algenib', 'Rasalgethi', 'Laomedeia', 'Achernar', 'Alnilam', 'Schedar', 'Gacrux', 'Pulcherrima', 'Achird', 'Zubenelgenubi', 'Vindemiatrix', 'Sadachbia', 'Sadaltager', 'Sulafat']
-type Models = { text: string[]; tts: string[] }
+type Models = { text: string[]; tts: string[]; recommended?: { text: string; tts: string } }
 type ConnectionTest = { ok: boolean; text: boolean; tts: boolean; textModel?: string; ttsModel?: string }
 type Action = 'models' | 'test' | 'save-key' | 'check-key' | 'remove' | 'save' | 'exe' | AudioEntry['kind']
 type Feedback = { action: Action | 'load'; tone: 'error' | 'success'; message: string }
@@ -26,7 +26,13 @@ export function SettingsPage() {
   useEffect(() => {
     let active = true
     void api<Settings>('/settings').then((value) => {
-      if (active) setDraft(value)
+      if (!active) return
+      setDraft(value)
+      if (value.hasApiKey) {
+        void api<Models>('/gemini/models').then((available) => {
+          if (active) setModels(available)
+        }, () => undefined)
+      }
     }, (error: unknown) => {
       if (active) setFeedback({ action: 'load', tone: 'error', message: getError(error) })
     })
@@ -185,11 +191,11 @@ export function SettingsPage() {
             {(feedback?.action === 'save-key' || feedback?.action === 'check-key') && <Message tone={feedback.tone}>{feedback.message}</Message>}
             <div className="field-grid">
               <Field label="Text Model"><select value={draft.textModel} disabled={!!busy} onChange={(event) => update({ textModel: event.target.value })}>
-                <option value="">Tự chọn model khả dụng</option>
+                <option value="">{models.recommended?.text ? 'Tự chọn model mới nhất (' + models.recommended.text + ')' : 'Tự chọn model mới nhất khả dụng'}</option>
                 {Array.from(new Set([draft.textModel, ...models.text])).filter(Boolean).map((name) => <option key={name}>{name}</option>)}
               </select></Field>
               <Field label="TTS Model"><select value={draft.ttsModel} disabled={!!busy} onChange={(event) => update({ ttsModel: event.target.value })}>
-                <option value="">Tự chọn model khả dụng</option>
+                <option value="">{models.recommended?.tts ? 'Tự chọn model mới nhất (' + models.recommended.tts + ')' : 'Tự chọn model mới nhất khả dụng'}</option>
                 {Array.from(new Set([draft.ttsModel, ...models.tts])).filter(Boolean).map((name) => <option key={name}>{name}</option>)}
               </select></Field>
             </div>

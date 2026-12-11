@@ -93,15 +93,31 @@ async function cachedAudio(kind: AudioKind, id: string): Promise<AudioEntry | nu
   }
 }
 
+let cachedSpeechModel: {model: string; expiresAt: number} | undefined
+
 async function effectiveModel(settings: Settings, key: string | undefined, regenerate: boolean) {
   if (settings.ttsModel) return settings.ttsModel.replace(/^models\//, '')
-  if (!key && !regenerate) {
+  if (!key && !settings.hasApiKey && !regenerate) {
     const lastModel = await readJson(automaticModelFile, '')
     if (lastModel) return lastModel
   }
-  const model = await selectSpeechModel(settings, key)
-  if (!key) await writeJson(automaticModelFile, model)
-  return model
+  if (!key && !regenerate && cachedSpeechModel && Date.now() < cachedSpeechModel.expiresAt) {
+    return cachedSpeechModel.model
+  }
+  try {
+    const model = await selectSpeechModel(settings, key)
+    if (!key) {
+      cachedSpeechModel = {model, expiresAt: Date.now() + 5 * 60_000}
+      await writeJson(automaticModelFile, model)
+    }
+    return model
+  } catch (error) {
+    if (!key && !regenerate && error instanceof ApiError && error.code === 'NETWORK_ERROR') {
+      const lastModel = await readJson(automaticModelFile, '')
+      if (lastModel) return lastModel
+    }
+    throw error
+  }
 }
 
 export async function generateAudio(kind: AudioKind, text: string, settings: Settings, regenerate = false, key?: string) {
