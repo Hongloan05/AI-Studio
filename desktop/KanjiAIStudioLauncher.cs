@@ -33,7 +33,17 @@ namespace KanjiAIStudioLauncher
                     return;
                 }
 
+#if PORTABLE
+                string projectDir;
+                try { projectDir = PortableInstall.Prepare(); }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(ex.Message, "Kanji AI Studio", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
+#else
                 string projectDir = ResolveProjectDirectory();
+#endif
                 if (string.IsNullOrEmpty(projectDir))
                 {
                     return;
