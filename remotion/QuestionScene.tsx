@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import type { RefObject } from 'react'
 import { AbsoluteFill, Html5Audio, Img, Sequence, getRemotionEnvironment, useCurrentFrame, useVideoConfig } from 'remotion'
 import type { PromptConfig, Scene } from '../shared/contracts'
@@ -51,33 +51,69 @@ export function QuestionScene({ scene, config, number, total }: QuestionScenePro
   const fontFamily = theme.fontFamily === 'Noto Sans JP' ? '"Kanji Studio Noto Sans JP"' : theme.fontFamily
   const characters = config.strokeAnimation && scene.strokes.length ? scene.strokes : Array.from(scene.question.word.kanji, character => ({ character, paths: [] }))
   const animatedWidth = Math.min(width * 0.76, height * 0.38, Math.max(1, characters.length) * height * 0.16)
+  const rootRef = useRef<HTMLDivElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
   const barRef = useRef<HTMLDivElement>(null)
   const ringRef = useRef<HTMLDivElement>(null)
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     if (!getRemotionEnvironment().isRendering || frame !== 0) return
-    const boxEl = boxRef.current
-    const ringEl = ringRef.current
-    if (!boxEl || !ringEl) return
-    const rect = (el: HTMLElement) => {
-      const r = el.getBoundingClientRect()
-      return { x: r.left, y: r.top, width: r.width, height: r.height }
+    let logged = false
+    const tryLogLayout = () => {
+      if (logged) return true
+      const rootEl = rootRef.current
+      const boxEl = boxRef.current
+      const ringEl = ringRef.current
+      if (!rootEl || !boxEl || !ringEl) return false
+      const rootRect = rootEl.getBoundingClientRect()
+      if (rootRect.width < width * 0.25 || rootRect.height < height * 0.25) return false
+      const scaleX = rootRect.width / width
+      const scaleY = rootRect.height / height
+      const rect = (el: HTMLElement) => {
+        const r = el.getBoundingClientRect()
+        return {
+          x: (r.left - rootRect.left) / scaleX,
+          y: (r.top - rootRect.top) / scaleY,
+          width: r.width / scaleX,
+          height: r.height / scaleY,
+        }
+      }
+      const box = rect(boxEl)
+      const ring = rect(ringEl)
+      if (box.width <= 0 || box.height <= 0 || ring.width <= 0 || ring.height <= 0) return false
+      if (box.x < -2 || box.y < -2 || box.x + box.width > width + 2 || box.y + box.height > height + 2) return false
+      const barEl = barRef.current
+      const ringStyle = getComputedStyle(ringEl)
+      const barRadius = barEl ? (parseFloat(getComputedStyle(barEl).borderTopLeftRadius) || 0) / scaleX : 0
+      logged = true
+      console.info('__KANJI_CD_RECT__:' + JSON.stringify({
+        sceneIndex: number - 1,
+        box,
+        bar: barEl ? { ...rect(barEl), radius: barRadius } : null,
+        ring,
+        fontSize: (parseFloat(ringStyle.fontSize) || 42) / scaleY,
+        fontWeight: ringStyle.fontWeight || '800',
+      }))
+      return true
     }
-    const barEl = barRef.current
-    const ringStyle = getComputedStyle(ringEl)
-    const barRadius = barEl ? parseFloat(getComputedStyle(barEl).borderTopLeftRadius) || 0 : 0
-    console.info('__KANJI_CD_RECT__:' + JSON.stringify({
-      sceneIndex: number - 1,
-      box: rect(boxEl),
-      bar: barEl ? { ...rect(barEl), radius: barRadius } : null,
-      ring: rect(ringEl),
-      fontSize: parseFloat(ringStyle.fontSize) || 42,
-      fontWeight: ringStyle.fontWeight || '800',
-    }))
-  }, [frame, number])
 
-  return <AbsoluteFill style={{ backgroundColor: theme.backgroundColor, color: theme.textColor,
+    if (tryLogLayout()) return
+    const observer = typeof ResizeObserver !== 'undefined' && rootRef.current
+      ? new ResizeObserver(() => {
+          if (tryLogLayout()) observer?.disconnect()
+        })
+      : null
+    if (observer && rootRef.current) observer.observe(rootRef.current)
+    const rafId = requestAnimationFrame(() => {
+      if (tryLogLayout()) observer?.disconnect()
+    })
+    return () => {
+      observer?.disconnect()
+      cancelAnimationFrame(rafId)
+    }
+  }, [frame, height, number, width])
+
+  return <AbsoluteFill ref={rootRef} style={{ backgroundColor: theme.backgroundColor, color: theme.textColor,
     fontFamily: `${fontFamily}, "Kanji Studio Noto Sans JP", "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif`, overflow: 'hidden' }}>
     {theme.backgroundImage && <Img src={mediaSource(theme.backgroundImage)} alt=""
       style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.3 }} />}

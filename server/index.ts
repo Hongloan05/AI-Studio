@@ -187,15 +187,29 @@ function jobById(id: string) {
   return job
 }
 
+async function completedOutputFile(filePath: string, missingMessage: string) {
+  resolveOutputDirectory(dirname(filePath))
+  const info = await lstat(filePath).catch(() => null)
+  if (!info?.isFile() || !info.size) throw new ApiError(404, 'FILE_NOT_FOUND', missingMessage)
+  const actual = await realpath(filePath)
+  resolveOutputDirectory(dirname(actual))
+  return actual
+}
+
 async function completedFile(id: string) {
   const job = jobById(id)
   if (job.status !== 'completed' || !job.outputPath) throw new ApiError(409, 'RENDER_INCOMPLETE', 'Video chưa xuất xong.')
-  resolveOutputDirectory(dirname(job.outputPath))
-  const info = await lstat(job.outputPath).catch(() => null)
-  if (!info?.isFile() || !info.size) throw new ApiError(404, 'FILE_NOT_FOUND', 'Không tìm thấy tệp MP4.')
-  const actual = await realpath(job.outputPath)
-  resolveOutputDirectory(dirname(actual))
-  return actual
+  return completedOutputFile(job.outputPath, 'Không tìm thấy tệp MP4.')
+}
+
+async function completedBatchZip(batchId: string) {
+  const jobs = queue.batch(batchId)
+  if (!jobs.length) throw new ApiError(404, 'BATCH_NOT_FOUND', 'Không tìm thấy gói xuất video.')
+  const archive = jobs.find(job => job.archivePath)?.archivePath
+  if (!archive || jobs.some(job => job.status !== 'completed')) {
+    throw new ApiError(409, 'RENDER_INCOMPLETE', 'Các video trong gói chưa xuất xong.')
+  }
+  return completedOutputFile(archive, 'Không tìm thấy tệp ZIP tổng.')
 }
 
 app.get('/api/render/jobs', (_request, response) => response.json(queue.list()))
@@ -210,6 +224,11 @@ app.post('/api/render/jobs/:id/retry', async (request, response) => {
 })
 app.get('/api/render/jobs/:id/video', async (request, response) => {
   const path = await completedFile(request.params.id)
+  if (request.query.download === '1') response.attachment(basename(path))
+  await sendMedia(response, path)
+})
+app.get('/api/render/batches/:batchId/zip', async (request, response) => {
+  const path = await completedBatchZip(request.params.batchId)
   if (request.query.download === '1') response.attachment(basename(path))
   await sendMedia(response, path)
 })

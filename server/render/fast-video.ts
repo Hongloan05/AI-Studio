@@ -101,14 +101,28 @@ async function duplicateOutput(source: string, target: string) {
   }
 }
 
-function isValidLayout(value: unknown): value is CountdownLayout {
+function isRectWithinBounds(rect: Record<string, unknown> | undefined, maxWidth: number, maxHeight: number) {
+  return Boolean(
+    rect
+    && typeof rect.x === 'number' && Number.isFinite(rect.x) && rect.x >= -2
+    && typeof rect.y === 'number' && Number.isFinite(rect.y) && rect.y >= -2
+    && typeof rect.width === 'number' && Number.isFinite(rect.width) && rect.width > 0
+    && typeof rect.height === 'number' && Number.isFinite(rect.height) && rect.height > 0
+    && rect.x + rect.width <= maxWidth + 2
+    && rect.y + rect.height <= maxHeight + 2,
+  )
+}
+
+export function isValidLayout(value: unknown, maxWidth: number, maxHeight: number): value is CountdownLayout {
   if (!value || typeof value !== 'object') return false
   const record = value as Record<string, unknown>
   const box = record.box as Record<string, unknown> | undefined
+  const bar = record.bar as Record<string, unknown> | null | undefined
   const ring = record.ring as Record<string, unknown> | undefined
   return Number.isInteger(record.sceneIndex)
-    && Boolean(box && typeof box.width === 'number' && box.width > 0 && typeof box.height === 'number' && box.height > 0)
-    && Boolean(ring && typeof ring.width === 'number' && ring.width > 0 && typeof ring.height === 'number' && ring.height > 0)
+    && isRectWithinBounds(box, maxWidth, maxHeight)
+    && isRectWithinBounds(ring, maxWidth, maxHeight)
+    && (bar === null || bar === undefined || isRectWithinBounds(bar, maxWidth, maxHeight))
 }
 
 const workerHtml = `<!doctype html><html><head><meta charset="utf-8"><style>
@@ -317,7 +331,7 @@ export async function renderFastVideo({
         if (!log.text.startsWith(marker)) return
         try {
           const parsed = JSON.parse(log.text.slice(marker.length)) as unknown
-          if (isValidLayout(parsed)) layouts.set(parsed.sceneIndex, parsed)
+          if (isValidLayout(parsed, composition.width, composition.height)) layouts.set(parsed.sceneIndex, parsed)
         } catch {
           // Ignore malformed log entries.
         }

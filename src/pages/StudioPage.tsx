@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowDownLeft, ArrowRight, Clapperboard, Film, ScanLine, Sparkles, WandSparkles } from 'lucide-react'
+import { ArrowDownLeft, ArrowRight, Clapperboard, Download, Film, ScanLine, Sparkles, WandSparkles } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { Analysis, QuizQuestion, VideoProps } from '../../shared/contracts'
 import { Button, Field, Message, NumberField, PageTitle, Panel, PanelTitle, Toggle } from '../components/Controls'
@@ -123,6 +123,8 @@ export function StudioPage() {
 
   const current = preview[previewIndex]
   const config = analysis?.config
+  const batchZipJob = jobs.length > 1 ? jobs.find((job) => job.batchId && job.archiveFileName) : undefined
+  const batchActive = jobs.length > 1 && !batchZipJob && jobs.some((job) => ['pending', 'preparing', 'generating-audio', 'rendering'].includes(job.status))
   return <>
     <PageTitle title="AI Studio" detail="Tạo video trắc nghiệm Kanji từ một prompt." action={<Link className="button button-quiet" to="/queue"><Film size={16} /> Render Queue <ArrowRight size={15} /></Link>} />
     <div className="studio-grid">
@@ -145,10 +147,18 @@ export function StudioPage() {
         <Message>{error && <>{error}{errorCode === 'MISSING_API_KEY' && <> <Link to="/settings">Mở Settings</Link>.</>}</>}</Message>
         <Message tone="warning">{warning}</Message>
         <Message tone="success">{message && <>{message} <Link to="/queue">Xem hàng đợi</Link>.</>}</Message>
-        {!!jobs.length && <Panel>
+        {!!jobs.length && <Panel className="stack">
           <PanelTitle icon={<Film />} title="Tiến trình xuất video" />
+          {batchActive && <p className="muted">Đang xuất {jobs.length} video — sau khi xong tất cả sẽ tự nén thành 1 tệp ZIP tổng.</p>}
+          {batchZipJob && <div className="file-actions">
+            <div>
+              <strong>Tệp ZIP tổng ({jobs.length} video): {batchZipJob.archiveFileName}</strong>
+              {batchZipJob.archivePath && <small className="path">{batchZipJob.archivePath}</small>}
+            </div>
+            <a href={'/api/render/batches/' + encodeURIComponent(batchZipJob.batchId!) + '/zip?download=1'} className="button button-primary"><Download size={15} /> Tải tệp ZIP tổng</a>
+          </div>}
           <div className="stack">{jobs.map((job) => <div key={job.id}>
-            <div className="file-actions"><strong>{job.fileName || 'Video'}</strong><span className={'job-status ' + job.status}>{statusLabels[job.status]}</span></div>
+            <div className="file-actions"><strong>{job.fileName || 'Video ' + (job.videoIndex + 1)}</strong><span className={'job-status ' + job.status}>{statusLabels[job.status]}</span></div>
             <progress className="job-progress" aria-label="Tiến trình render" value={job.progress} max={100} />
             <Message>{job.error}</Message>
           </div>)}</div>
@@ -231,25 +241,50 @@ function AnalysisPanel({ analysis, onChange, onPreview, busy }: { analysis: Anal
         </div>
       </details>
       <div className="questions">
-        {questions.map((question, index) => <article className="question" key={question.id}>
-          <header><small>{String(index + 1).padStart(2, '0')}</small><strong lang="ja">{question.word.kanji}</strong><small>{question.word.meaning}</small></header>
-          <div className="question-options">{question.options.map((option, optionIndex) => <div className={'option-edit ' + (optionIndex === question.correctIndex ? 'correct-input' : '')} key={optionIndex}>
-            <input type="radio" name={'correct-' + question.id} checked={optionIndex === question.correctIndex}
-              aria-label={'Đánh dấu ' + 'ABCD'[optionIndex] + ' là đáp án đúng cho câu ' + (index + 1)}
-              onChange={() => replaceQuestion(index, { ...question, correctIndex: optionIndex })} />
-            <input type="text" lang="ja" value={option} aria-label={'Đáp án ' + 'ABCD'[optionIndex] + ' câu ' + (index + 1)}
-              onChange={(event) => replaceQuestion(index, {
-                ...question, options: question.options.map((text, position) => position === optionIndex ? event.target.value : text),
-              })} />
-          </div>)}</div>
-          {(question.warning || question.needsReview) && <>
-            <Message tone="warning">{question.warning || 'Kiểm tra cách đọc rồi chọn đáp án đúng.'}</Message>
-            {question.needsReview && <Button onClick={() => replaceQuestion(index, { ...question, needsReview: false, warning: undefined })} disabled={!question.options[question.correctIndex]?.trim()}>Xác nhận {question.options[question.correctIndex]}</Button>}
-          </>}
-        </article>)}
+        {questions.map((question, index) => {
+          const videoNumber = config.videoCount > 1 ? questionVideoNumber(index, questions.length, config.videoCount, config.videoQuestionCounts) : undefined
+          return <article className="question" key={question.id}>
+            <header>
+              <small>{videoNumber ? `Video ${videoNumber} · ${String(index + 1).padStart(2, '0')}` : String(index + 1).padStart(2, '0')}</small>
+              <strong lang="ja">{question.word.kanji}</strong>
+              <small>{question.word.meaning}</small>
+            </header>
+            <div className="question-options">{question.options.map((option, optionIndex) => <div className={'option-edit ' + (optionIndex === question.correctIndex ? 'correct-input' : '')} key={optionIndex}>
+              <input type="radio" name={'correct-' + question.id} checked={optionIndex === question.correctIndex}
+                aria-label={'Đánh dấu ' + 'ABCD'[optionIndex] + ' là đáp án đúng cho câu ' + (index + 1)}
+                onChange={() => replaceQuestion(index, { ...question, correctIndex: optionIndex })} />
+              <input type="text" lang="ja" value={option} aria-label={'Đáp án ' + 'ABCD'[optionIndex] + ' câu ' + (index + 1)}
+                onChange={(event) => replaceQuestion(index, {
+                  ...question, options: question.options.map((text, position) => position === optionIndex ? event.target.value : text),
+                })} />
+            </div>)}</div>
+            {(question.warning || question.needsReview) && <>
+              <Message tone="warning">{question.warning || 'Kiểm tra cách đọc rồi chọn đáp án đúng.'}</Message>
+              {question.needsReview && <Button onClick={() => replaceQuestion(index, { ...question, needsReview: false, warning: undefined })} disabled={!question.options[question.correctIndex]?.trim()}>Xác nhận {question.options[question.correctIndex]}</Button>}
+            </>}
+          </article>
+        })}
       </div>
     </fieldset>
   </Panel>
+}
+
+function questionVideoNumber(index: number, total: number, videoCount: number, counts?: number[]) {
+  if (counts?.length === videoCount) {
+    let cursor = 0
+    for (let videoIndex = 0; videoIndex < counts.length; videoIndex++) {
+      cursor += counts[videoIndex]
+      if (index < cursor) return videoIndex + 1
+    }
+  }
+  const base = Math.floor(total / videoCount)
+  const extra = total % videoCount
+  let cursor = 0
+  for (let videoIndex = 0; videoIndex < videoCount; videoIndex++) {
+    cursor += base + Number(videoIndex < extra)
+    if (index < cursor) return videoIndex + 1
+  }
+  return videoCount
 }
 
 

@@ -9,6 +9,7 @@
     "dev:web": "vite",
     "build": "npm run typecheck && vite build && node server/render/quiz-bundle.ts",
     "build:exe": "node server/desktop-exe.ts",
+    "build:exe:portable": "node server/desktop-exe.ts --portable",
     "lint": "eslint .",
     "typecheck": "tsc -b",
     "test": "node --test tests/*.test.ts",

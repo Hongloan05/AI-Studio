@@ -2,7 +2,7 @@
 
 [![Tải cho Windows (.exe)](https://img.shields.io/badge/%E2%AC%87%20T%E1%BA%A3i%20cho%20Windows-EXE-7048C6?style=for-the-badge)](https://github.com/Hongloan05/AI-Studio/raw/refs/heads/main/downloads/KanjiAIStudio.exe)
 
-**Mở lần đầu trên Windows** — Cài Node.js 22.18 trở lên kèm npm, sau đó chạy `KanjiAIStudio.exe`. Ứng dụng tự giải nén vào `%LOCALAPPDATA%\KanjiAIStudio\windows-app` và cần Internet để cài các thư viện lần đầu. Những lần sau, mở lại cùng file EXE.
+**Mở lần đầu trên Windows** — Cài Node.js 22.18 trở lên kèm npm, sau đó chạy `KanjiAIStudio.exe`. Ứng dụng tự giải nén vào `%LOCALAPPDATA%\KanjiAIStudio\windows-app` và cần Internet để cài các thư viện lần đầu. Những lần sau, chỉ cần mở lại `KanjiAIStudio.exe`: launcher sẽ tự kiểm tra bản cập nhật mới nhất từ GitHub (`main`), cập nhật mã nguồn (giữ nguyên API key, cài đặt, dữ liệu và video đã xuất) và tự cập nhật tệp `.exe` khi có thay đổi.
 
 Ứng dụng local trên Windows chuyển prompt tiếng Việt hoặc tiếng Anh thành video trắc nghiệm cách đọc Kanji. Một prompt tạo một video theo mặc định. Ứng dụng giữ thứ tự và từ trùng lặp trong danh sách.
 

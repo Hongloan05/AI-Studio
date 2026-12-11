@@ -37,6 +37,7 @@ const questionText = z.string().trim().min(1).max(200)
 
 export const promptConfigSchema = z.object({
   videoCount: z.number().int().min(1).max(20), words,
+  videoQuestionCounts: z.array(z.number().int().min(1).max(200)).max(20).optional(),
   lesson: z.number().int().positive().max(999).optional(),
   randomWordCount: z.number().int().min(1).max(200).optional(),
   questionsPerVideo: z.number().int().min(1).max(200).optional(),

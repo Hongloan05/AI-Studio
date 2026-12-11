@@ -1,4 +1,4 @@
-﻿export const statusLabels = {
+export const statusLabels = {
   pending: 'Đang chờ',
   preparing: 'Đang chuẩn bị',
   'generating-audio': 'Đang tạo âm thanh',
@@ -11,11 +11,15 @@
 export interface RenderJob {
   id: string
   videoIndex: number
+  batchId?: string
+  batchTotal?: number
   status: keyof typeof statusLabels
   progress: number
   message: string
   outputPath?: string
   fileName?: string
+  archivePath?: string
+  archiveFileName?: string
   createdAt: string
   updatedAt: string
   error?: string

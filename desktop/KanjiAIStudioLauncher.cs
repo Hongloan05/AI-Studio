@@ -33,22 +33,6 @@ namespace KanjiAIStudioLauncher
                     return;
                 }
 
-#if PORTABLE
-                string projectDir;
-                try { projectDir = PortableInstall.Prepare(); }
-                catch (Exception ex)
-                {
-                    MessageBox.Show(ex.Message, "Kanji AI Studio", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                    return;
-                }
-#else
-                string projectDir = ResolveProjectDirectory();
-#endif
-                if (string.IsNullOrEmpty(projectDir))
-                {
-                    return;
-                }
-
                 string nodeExe = ResolveNodeExecutable();
                 if (string.IsNullOrEmpty(nodeExe))
                 {
@@ -58,6 +42,27 @@ namespace KanjiAIStudioLauncher
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Error
                     );
+                    return;
+                }
+
+#if PORTABLE
+                string projectDir;
+                bool restartingForExeUpdate;
+                try { projectDir = PortableInstall.Prepare(nodeExe, out restartingForExeUpdate); }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(ex.Message, "Kanji AI Studio", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
+                if (restartingForExeUpdate)
+                {
+                    return;
+                }
+#else
+                string projectDir = ResolveProjectDirectory();
+#endif
+                if (string.IsNullOrEmpty(projectDir))
+                {
                     return;
                 }
 
@@ -282,6 +287,7 @@ namespace KanjiAIStudioLauncher
             menu.Items.Add(new ToolStripMenuItem("Xem log máy chủ", null, OnOpenLog));
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(new ToolStripMenuItem("Đổi thư mục dự án...", null, OnChangeProject));
+            menu.Items.Add(new ToolStripMenuItem("Kiểm tra cập nhật từ GitHub", null, OnCheckUpdate));
             menu.Items.Add(new ToolStripMenuItem("Khởi động lại máy chủ", null, OnRestartServer));
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(new ToolStripMenuItem("Thoát Kanji AI Studio", null, OnExit));
@@ -350,12 +356,18 @@ namespace KanjiAIStudioLauncher
 
             try
             {
+                string nodeDir = Path.GetDirectoryName(_nodeExe) ?? "";
                 ProcessStartInfo psi = new ProcessStartInfo(npmCmd, "run build");
                 psi.WorkingDirectory = _projectDir;
                 psi.UseShellExecute = false;
                 psi.CreateNoWindow = true;
                 psi.RedirectStandardOutput = true;
                 psi.RedirectStandardError = true;
+                if (!string.IsNullOrEmpty(nodeDir))
+                {
+                    string currentPath = Environment.GetEnvironmentVariable("PATH") ?? "";
+                    psi.EnvironmentVariables["PATH"] = nodeDir + ";" + currentPath;
+                }
                 using (Process build = Process.Start(psi))
                 {
                     string output = build.StandardOutput.ReadToEnd();
@@ -559,6 +571,120 @@ namespace KanjiAIStudioLauncher
             Thread t = new Thread(BootAndOpen);
             t.IsBackground = true;
             t.Start();
+        }
+
+        private void OnCheckUpdate(object sender, EventArgs e)
+        {
+            Thread t = new Thread(RunManualUpdateCheck);
+            t.IsBackground = true;
+            t.Start();
+        }
+
+        private void RunManualUpdateCheck()
+        {
+            string remoteSha = GitHubUpdater.FetchRemoteMainSha();
+            if (string.IsNullOrEmpty(remoteSha))
+            {
+                MessageBox.Show(
+                    "Không kết nối được GitHub (https://github.com/Hongloan05/AI-Studio).\nHãy kiểm tra Internet rồi thử lại.",
+                    "Kanji AI Studio",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                );
+                return;
+            }
+
+            string gitDir = Path.Combine(_projectDir, ".git");
+            if (Directory.Exists(gitDir))
+            {
+                string localGitSha = RunGitRevParseHead(_projectDir);
+                if (!string.IsNullOrEmpty(localGitSha) && string.Equals(localGitSha, remoteSha, StringComparison.OrdinalIgnoreCase))
+                {
+                    MessageBox.Show(
+                        "Mã nguồn đang ở phiên bản mới nhất (" + remoteSha.Substring(0, 7) + ").",
+                        "Kanji AI Studio",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information
+                    );
+                    return;
+                }
+
+                DialogResult answer = MessageBox.Show(
+                    "GitHub có bản cập nhật mới (" + remoteSha.Substring(0, 7) + ").\nThư mục hiện tại là repo Git phát triển — bạn có muốn mở trang GitHub để xem hoặc kéo cập nhật không?",
+                    "Kanji AI Studio",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Information
+                );
+                if (answer == DialogResult.Yes)
+                {
+                    Program.OpenBrowser("https://github.com/Hongloan05/AI-Studio");
+                }
+                return;
+            }
+
+            string localSha = GitHubUpdater.ReadLocalVersion(_projectDir);
+            if (!string.IsNullOrEmpty(localSha) && string.Equals(localSha, remoteSha, StringComparison.OrdinalIgnoreCase))
+            {
+                MessageBox.Show(
+                    "Kanji AI Studio đang ở phiên bản mới nhất (" + remoteSha.Substring(0, 7) + ").",
+                    "Kanji AI Studio",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information
+                );
+                return;
+            }
+
+            StopOwnedServer();
+            try
+            {
+                bool allowSelfExe = false;
+#if PORTABLE
+                allowSelfExe = true;
+#endif
+                bool scheduledRestart;
+                GitHubUpdater.ApplyArchiveUpdate(_projectDir, remoteSha, _nodeExe, allowSelfExe, AppendLog, out scheduledRestart);
+                if (scheduledRestart)
+                {
+                    _exiting = true;
+                    try { _openEvent.Set(); } catch { }
+                    _trayIcon.Visible = false;
+                    Application.Exit();
+                    return;
+                }
+                _trayIcon.ShowBalloonTip(2500, "Kanji AI Studio", "Đã cập nhật lên bản mới (" + remoteSha.Substring(0, 7) + "). Đang khởi động lại...", ToolTipIcon.Info);
+                BootAndOpen();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Không thể cập nhật từ GitHub: " + ex.Message,
+                    "Kanji AI Studio",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+            }
+        }
+
+        private static string RunGitRevParseHead(string projectDir)
+        {
+            try
+            {
+                ProcessStartInfo psi = new ProcessStartInfo("git.exe", "rev-parse HEAD");
+                psi.WorkingDirectory = projectDir;
+                psi.UseShellExecute = false;
+                psi.CreateNoWindow = true;
+                psi.RedirectStandardOutput = true;
+                using (Process p = Process.Start(psi))
+                {
+                    string outText = p.StandardOutput.ReadToEnd();
+                    p.WaitForExit(3000);
+                    return p.ExitCode == 0 ? GitHubUpdater.NormalizeSha(outText) : null;
+                }
+            }
+            catch
+            {
+                return null;
+            }
         }
 
         private void OnExit(object sender, EventArgs e)

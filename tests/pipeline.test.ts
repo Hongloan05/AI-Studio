@@ -125,3 +125,82 @@ test('unknown pure kana words resolve offline and unknown kanji batch-resolve re
   ])
   pipeline.validateAnalysis(kanjiResult)
 })
+
+test('duration prompt without per-question sets countdownSeconds and pads secondsPerQuestion safely', async () => {
+  const oneTen = await pipeline.analyzePrompt('tạo video với 1 câu kéo dài 10s')
+  assert.equal(oneTen.questions.length, 1)
+  assert.equal(oneTen.config.countdownSeconds, 10)
+  assert.equal(oneTen.config.secondsPerQuestion, 15)
+  pipeline.validateAnalysis(oneTen)
+
+  const twoEightSilent = await pipeline.analyzePrompt('tạo video với 2 câu kéo dài 8s, tắt giọng đọc')
+  assert.equal(twoEightSilent.questions.length, 2)
+  assert.equal(twoEightSilent.config.voiceEnabled, false)
+  assert.equal(twoEightSilent.config.countdownSeconds, 8)
+  assert.equal(twoEightSilent.config.secondsPerQuestion, 10)
+  pipeline.validateAnalysis(twoEightSilent)
+  const prepared = await pipeline.prepareVideo(twoEightSilent, 0)
+  assert.deepEqual(prepared.scenes.map(s => [s.durationFrames, s.countdownStartFrame, s.revealFrame]), [
+    [300, 0, 240],
+    [300, 0, 240],
+  ])
+
+  const explicitWords = await pipeline.analyzePrompt('tạo video từ 森, 島 kéo dài 12s')
+  assert.deepEqual(explicitWords.questions.map(q => q.word.kanji), ['森', '島'])
+  assert.equal(explicitWords.config.countdownSeconds, 12)
+  assert.equal(explicitWords.config.secondsPerQuestion, 17)
+})
+
+test('Gemini prompt fallback also keeps countdownSeconds padded safely', async (context) => {
+  if (process.platform !== 'win32') return
+  await settingsModule.saveSettings({textModel: 'gemini-3.5-flash-lite', apiKey: 'test-only-placeholder-key'})
+  context.after(async () => {
+    await settingsModule.removeKey()
+  })
+  context.mock.method(globalThis, 'fetch', async () => Response.json({
+    id: 'prompt-test',
+    status: 'completed',
+    steps: [{
+      type: 'model_output',
+      content: [{
+        type: 'text',
+        text: JSON.stringify({videoCount: 1, words: ['森'], countdownSeconds: 9, secondsPerQuestion: 9}),
+      }],
+    }],
+  }))
+  const aiTopic = await pipeline.analyzePrompt('tạo video 1 câu chủ đề thiên nhiên kéo dài 9s')
+  assert.equal(aiTopic.config.countdownSeconds, 9)
+  assert.equal(aiTopic.config.secondsPerQuestion, 14)
+})
+
+test('per-video prompts preserve unequal slices across prepareVideo and Gemini videoGroups', async (context) => {
+  const result = await pipeline.analyzePrompt('yêu cầu tạo 2 video với video 1: là chữ 森, 島, video là chữ 自然')
+  result.config.voiceEnabled = false
+  assert.equal(result.config.videoCount, 2)
+  assert.deepEqual(result.config.videoQuestionCounts, [2, 1])
+  pipeline.validateAnalysis(result)
+  const [first, second] = await Promise.all([pipeline.prepareVideo(result, 0), pipeline.prepareVideo(result, 1)])
+  assert.deepEqual(first.scenes.map(s => s.question.word.kanji), ['森', '島'])
+  assert.deepEqual(second.scenes.map(s => s.question.word.kanji), ['自然'])
+
+  if (process.platform !== 'win32') return
+  await settingsModule.saveSettings({textModel: 'gemini-3.5-flash-lite', apiKey: 'test-only-placeholder-key'})
+  context.after(async () => {
+    await settingsModule.removeKey()
+  })
+  context.mock.method(globalThis, 'fetch', async () => Response.json({
+    id: 'groups-test',
+    status: 'completed',
+    steps: [{
+      type: 'model_output',
+      content: [{
+        type: 'text',
+        text: JSON.stringify({videoGroups: [['森'], ['島', '自然']]}),
+      }],
+    }],
+  }))
+  const aiGroups = await pipeline.analyzePrompt('tạo 2 video chủ đề thiên nhiên: video 1 một câu, video 2 hai câu')
+  assert.equal(aiGroups.config.videoCount, 2)
+  assert.deepEqual(aiGroups.config.videoQuestionCounts, [1, 2])
+  assert.deepEqual(aiGroups.questions.map(q => q.word.kanji), ['森', '島', '自然'])
+})

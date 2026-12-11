@@ -28,6 +28,21 @@ test('parses common English settings and defers unsupported instructions to Gemi
     videoCount: 1, words: ['森', '森', '島'], secondsPerQuestion: 10, removeDuplicates: true,
     countdownSeconds: 4, voiceEnabled: false,
   })
+  assert.deepEqual(parseLocalPrompt('tạo video với 1 câu kéo dài 10s'), {
+    videoCount: 1, words: [], randomWordCount: 1, countdownSeconds: 10,
+  })
+  assert.deepEqual(parseLocalPrompt('tạo video với 3 câu kéo dài 15 giây'), {
+    videoCount: 1, words: [], randomWordCount: 3, countdownSeconds: 15,
+  })
+  assert.deepEqual(parseLocalPrompt('tạo video 2 câu 8s'), {
+    videoCount: 1, words: [], randomWordCount: 2, countdownSeconds: 8,
+  })
+  assert.deepEqual(parseLocalPrompt('yêu cầu tạo 2 video với video 1: là chữ 森, 島, video là chữ 自然'), {
+    videoCount: 2, words: ['森', '島', '自然'], videoQuestionCounts: [2, 1],
+  })
+  assert.deepEqual(parseLocalPrompt('tạo 3 video với video 1 là 森, video 2 là 島, 自然, video là 暑い kéo dài 8s'), {
+    videoCount: 3, words: ['森', '島', '自然', '暑い'], videoQuestionCounts: [1, 2, 1], countdownSeconds: 8,
+  })
   assert.equal(parseLocalPrompt('Tạo video từ 森, tìm thêm vài từ có chủ đề thiên nhiên'), null)
 })
 

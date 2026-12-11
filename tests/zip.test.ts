@@ -1,0 +1,128 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import test from 'node:test'
+import { analysisSchema, defaultTheme } from '../shared/contracts.ts'
+import type { VideoProps } from '../shared/contracts.ts'
+import { RenderQueue } from '../server/render/render-queue.ts'
+import { createZipArchive } from '../server/render/zip.ts'
+
+test('createZipArchive creates a valid Windows-extractable ZIP preserving exact bytes', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'kanji-zip-test-'))
+  try {
+    const first = path.join(dir, 'video_001.mp4')
+    const second = path.join(dir, 'video_002.mp4')
+    const payload1 = Buffer.from('MP4-FIRST-VIDEO-BYTES-' + 'A'.repeat(2048))
+    const payload2 = Buffer.from('MP4-SECOND-VIDEO-BYTES-' + 'B'.repeat(4096))
+    await writeFile(first, payload1)
+    await writeFile(second, payload2)
+
+    const archive = path.join(dir, 'bundle.zip')
+    await createZipArchive([
+      { name: 'video_001.mp4', path: first },
+      { name: 'video_002.mp4', path: second },
+    ], archive)
+
+    if (process.platform === 'win32') {
+      const unpacked = path.join(dir, 'unpacked')
+      execFileSync('powershell.exe', [
+        '-NoLogo', '-NoProfile', '-NonInteractive', '-Command',
+        `Expand-Archive -LiteralPath '${archive}' -DestinationPath '${unpacked}' -Force`,
+      ])
+      assert.deepEqual(await readFile(path.join(unpacked, 'video_001.mp4')), payload1)
+      assert.deepEqual(await readFile(path.join(unpacked, 'video_002.mp4')), payload2)
+    } else {
+      const archiveBytes = await readFile(archive)
+      assert.equal(archiveBytes.readUInt32LE(0), 0x04034b50)
+    }
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('RenderQueue bundles completed N-video batch into one combined ZIP archive', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'kanji-batch-queue-'))
+  try {
+    await mkdir(path.join(root, 'output'), { recursive: true })
+    const queue = new RenderQueue({
+      rootDirectory: root,
+      settings: async () => ({ outputDirectory: 'output', renderConcurrency: 2 }),
+      prepare: async (analysis, index) => ({
+        config: analysis.config,
+        scenes: [{
+          question: analysis.questions[index] ?? analysis.questions[0],
+          strokes: [],
+          durationFrames: 300,
+          countdownStartFrame: 0,
+          revealFrame: 150,
+        }],
+      }) as VideoProps,
+      renderer: {
+        render: async (video, outputLocation) => {
+          const tag = video.scenes[0].question.word.kanji
+          await writeFile(outputLocation, Buffer.from(`MOCK-MP4-${tag}`))
+          return { width: 1080, height: 1920, fps: 30, duration: 10, hasAudio: false, size: 16 }
+        },
+      },
+    })
+    await queue.init()
+
+    const analysis = analysisSchema.parse({
+      config: {
+        videoCount: 2,
+        words: ['肉', '魚'],
+        videoQuestionCounts: [1, 1],
+        secondsPerQuestion: 10,
+        countdownSeconds: 5,
+        optionsCount: 2,
+        questionText: 'これはなんですか？',
+        strokeAnimation: false,
+        answerVoice: false,
+        voiceEnabled: false,
+        theme: defaultTheme,
+        resolution: { width: 1080, height: 1920 },
+        fps: 30,
+        removeDuplicates: false,
+        outputFileName: 'Multi_Test',
+      },
+      questions: [
+        { id: 'q1', word: { id: 'w1', kanji: '肉', reading: 'にく', meaning: 'Thịt', characters: ['肉'] }, options: ['にく', 'さかな'], correctIndex: 0, needsReview: false },
+        { id: 'q2', word: { id: 'w2', kanji: '魚', reading: 'さかな', meaning: 'Cá', characters: ['魚'] }, options: ['にく', 'さかな'], correctIndex: 1, needsReview: false },
+      ],
+      warnings: [],
+    })
+
+    const jobs = await queue.enqueue(analysis)
+    assert.equal(jobs.length, 2)
+    assert.ok(jobs[0].batchId)
+    assert.equal(jobs[0].batchId, jobs[1].batchId)
+
+    let settled = queue.list()
+    for (let attempt = 0; attempt < 100; attempt++) {
+      settled = queue.list()
+      if (settled.every(job => job.status === 'completed')) break
+      await new Promise(resolve => setTimeout(resolve, 25))
+    }
+
+    assert.ok(settled.every(job => job.status === 'completed'))
+    const batchJobs = queue.batch(jobs[0].batchId!)
+    assert.equal(batchJobs.length, 2)
+    assert.ok(batchJobs[0].archivePath && batchJobs[0].archivePath.endsWith('.zip'))
+    assert.equal(batchJobs[0].archivePath, batchJobs[1].archivePath)
+    assert.equal(batchJobs[0].archiveFileName, 'Multi_Test_001.zip')
+
+    if (process.platform === 'win32') {
+      const extracted = path.join(root, 'extracted')
+      execFileSync('powershell.exe', [
+        '-NoLogo', '-NoProfile', '-NonInteractive', '-Command',
+        `Expand-Archive -LiteralPath '${batchJobs[0].archivePath}' -DestinationPath '${extracted}' -Force`,
+      ])
+      assert.equal(await readFile(path.join(extracted, batchJobs[0].fileName!), 'utf8'), 'MOCK-MP4-肉')
+      assert.equal(await readFile(path.join(extracted, batchJobs[1].fileName!), 'utf8'), 'MOCK-MP4-魚')
+    }
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})

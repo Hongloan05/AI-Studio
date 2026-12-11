@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
+import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises'
+import {tmpdir} from 'node:os'
+import path from 'node:path'
 import {test} from 'node:test'
-import {buildFastConcatManifest, sceneFrameSegments, shouldRenderFastVideo} from '../server/render/fast-video.ts'
+import {deflateSync} from 'node:zlib'
+import {runFfmpeg} from '../server/render/ffmpeg.ts'
+import {buildFastConcatManifest, isValidLayout, sceneFrameSegments, shouldRenderFastVideo} from '../server/render/fast-video.ts'
 import {buildConcatManifest, planSparseFrames, shouldRenderSparseVideo} from '../server/render/sparse-video.ts'
 import {defaultTheme} from '../shared/contracts.ts'
 import type {VideoProps} from '../shared/contracts.ts'
@@ -85,4 +90,93 @@ test('concat manifest preserves exact frame durations and fast mode enables stat
     config: {...video.config, strokeAnimation: true},
     scenes: [{...video.scenes[0], strokes: [{character: '森', paths: ['M0 0L1 1']}]}],
   }), false)
+})
+
+function pngChunk(type: string, data: Buffer) {
+  const len = Buffer.alloc(4)
+  len.writeUInt32BE(data.length, 0)
+  const tag = Buffer.from(type, 'ascii')
+  let crc = 0xffffffff
+  for (const byte of Buffer.concat([tag, data])) {
+    crc ^= byte
+    for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0)
+  }
+  const crcBuf = Buffer.alloc(4)
+  crcBuf.writeUInt32BE((crc ^ 0xffffffff) >>> 0, 0)
+  return Buffer.concat([len, tag, data, crcBuf])
+}
+
+function solidPng(width: number, height: number, rgb: [number, number, number]) {
+  const ihdr = Buffer.alloc(13)
+  ihdr.writeUInt32BE(width, 0)
+  ihdr.writeUInt32BE(height, 4)
+  ihdr[8] = 8
+  ihdr[9] = 2
+  const row = Buffer.alloc(1 + width * 3)
+  for (let x = 0; x < width; x++) {
+    row[1 + x * 3] = rgb[0]
+    row[1 + x * 3 + 1] = rgb[1]
+    row[1 + x * 3 + 2] = rgb[2]
+  }
+  const raw = Buffer.concat(Array.from({length: height}, () => row))
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    pngChunk('IHDR', ihdr),
+    pngChunk('IDAT', deflateSync(raw)),
+    pngChunk('IEND', Buffer.alloc(0)),
+  ])
+}
+
+test('isValidLayout rejects offscreen portal coordinates and accepts viewport-relative bounds', () => {
+  const valid = {
+    sceneIndex: 0,
+    box: {x: 91.8, y: 386.7, width: 896.4, height: 104.2},
+    bar: {x: 91.8, y: 431.8, width: 729.5, height: 13.9, radius: 21},
+    ring: {x: 884.0, y: 386.7, width: 104.2, height: 104.2},
+    fontSize: 42,
+    fontWeight: '800',
+  }
+  assert.equal(isValidLayout(valid, 1080, 1920), true)
+  assert.equal(isValidLayout({...valid, box: {x: 0, y: -999612, width: 233, height: 104}}, 1080, 1920), false)
+  assert.equal(isValidLayout({...valid, ring: {x: 0, y: -50, width: 104, height: 104}}, 1080, 1920), false)
+  assert.equal(isValidLayout({...valid, bar: {x: 900, y: 400, width: 300, height: 14, radius: 21}}, 1080, 1920), false)
+})
+
+test('buildFastConcatManifest encodes changing countdown frames across time in FFmpeg output', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'kanji-concat-test-'))
+  const {signal} = new AbortController()
+  try {
+    const frames: Array<[string, [number, number, number]]> = [
+      ['base_0.jpg', [220, 40, 40]],
+      ['cd_0_5.jpg', [40, 180, 40]],
+      ['cd_0_6.jpg', [40, 80, 220]],
+      ['reveal_0.jpg', [240, 220, 40]],
+    ]
+    for (const [name, rgb] of frames) {
+      const pngPath = path.join(dir, `${name}.png`)
+      await writeFile(pngPath, solidPng(64, 64, rgb))
+      await runFfmpeg(['-hide_banner', '-loglevel', 'error', '-y', '-i', pngPath, path.join(dir, name)], signal)
+    }
+    const scenes = [{durationFrames: 12, countdownStartFrame: 4, revealFrame: 7}]
+    const concatPath = path.join(dir, 'concat.txt')
+    await writeFile(concatPath, buildFastConcatManifest(scenes, 30))
+    const outPath = path.join(dir, 'out.mp4')
+    await runFfmpeg([
+      '-hide_banner', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', concatPath,
+      '-fps_mode', 'cfr', '-r', '30', '-frames:v', '12',
+      '-an', '-c:v', 'libx264', '-preset', 'superfast', '-crf', '18', '-pix_fmt', 'yuv420p', outPath,
+    ], signal)
+    await runFfmpeg([
+      '-hide_banner', '-loglevel', 'error', '-y', '-i', outPath, path.join(dir, 'decoded-%02d.png'),
+    ], signal)
+    const f1 = await readFile(path.join(dir, 'decoded-01.png'))
+    const f6 = await readFile(path.join(dir, 'decoded-06.png'))
+    const f7 = await readFile(path.join(dir, 'decoded-07.png'))
+    const f8 = await readFile(path.join(dir, 'decoded-08.png'))
+    assert.equal(f1.equals(f6), false)
+    assert.equal(f6.equals(f7), false)
+    assert.equal(f7.equals(f8), false)
+  } finally {
+    await rm(dir, {recursive: true, force: true})
+  }
 })
