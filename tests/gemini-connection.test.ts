@@ -191,9 +191,86 @@ test('probeKeyHealth classifies alive, dead, quota-exhausted, and network-error 
   assert.equal(exhausted.status, 'exhausted')
 
   context.mock.restoreAll()
+  context.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
+    const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url)
+    if (url.pathname === '/v1beta/models') {
+      return Response.json({models: [
+        {name: 'models/gemini-4-hydrogen', supportedGenerationMethods: ['generateContent']},
+        {name: 'models/gemini-3.5-flash-lite', supportedGenerationMethods: ['generateContent']},
+      ]})
+    }
+    return interactionOutput({type: 'text', text: '{"ok":true}'})
+  })
+  const fallbackHealth = await (async () => {
+    context.mock.restoreAll()
+    context.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = new Request(input, init)
+      if (new URL(request.url).pathname === '/v1beta/models') {
+        return Response.json({models: [
+          {name: 'models/gemini-4-hydrogen', supportedGenerationMethods: ['generateContent']},
+          {name: 'models/gemini-3.5-flash-lite', supportedGenerationMethods: ['generateContent']},
+        ]})
+      }
+      const body = await request.json()
+      if (body.model === 'gemini-4-hydrogen') {
+        return Response.json({error: {code: 429, status: 'RESOURCE_EXHAUSTED', message: 'Quota exceeded'}}, {status: 429})
+      }
+      return interactionOutput({type: 'text', text: '{"ok":true}'})
+    })
+    return probeKeyHealth(fakeKey, defaultSettings)
+  })()
+  assert.equal(fallbackHealth.status, 'alive')
+  assert.equal(fallbackHealth.testedModel, 'gemini-3.5-flash-lite')
+  assert.match(fallbackHealth.statusMessage, /gemini-3\.5-flash-lite/u)
+  assert.match(fallbackHealth.statusMessage, /gemini-4-hydrogen/u)
+  assert.match(fallbackHealth.statusMessage, /TTS/u)
+
+  context.mock.restoreAll()
   context.mock.method(globalThis, 'fetch', async () => {
     throw Object.assign(new Error('network error'), {code: 'ETIMEDOUT'})
   })
   const offline = await probeKeyHealth(fakeKey, defaultSettings)
   assert.equal(offline.status, 'error')
+})
+
+test('automatic TTS falls back across speech models on quota and includes failing TTS model names when exhausted', async context => {
+  const requests = interceptGemini(context, async request => {
+    if (request.method === 'GET') {
+      return Response.json({models: [
+        {name: 'models/gemini-4-hydrogen', supportedGenerationMethods: ['generateContent']},
+        {name: 'models/gemini-3.8-flash-tts', supportedGenerationMethods: ['generateContent']},
+        {name: 'models/gemini-3.8-flash-lite-tts', supportedGenerationMethods: ['generateContent']},
+      ]})
+    }
+    const body = await request.json()
+    if (body.model === 'gemini-3.8-flash-tts') {
+      return Response.json({error: {code: 429, status: 'RESOURCE_EXHAUSTED', message: 'Quota exceeded'}}, {status: 429})
+    }
+    if (body.response_format?.type === 'text') return interactionOutput({type: 'text', text: '{"ok":true}'})
+    return interactionOutput({type: 'audio', mime_type: pcmMime, data: pcm.toString('base64')})
+  })
+  const result = await testConnection(defaultSettings, fakeKey)
+  assert.equal(result.ttsModel, 'gemini-3.8-flash-lite-tts')
+  assert.equal(requests.filter(request => request.method === 'POST').length, 3)
+
+  context.mock.restoreAll()
+  interceptGemini(context, async request => {
+    if (request.method === 'GET') {
+      return Response.json({models: [
+        {name: 'models/gemini-4-hydrogen', supportedGenerationMethods: ['generateContent']},
+        {name: 'models/gemini-3.8-flash-tts', supportedGenerationMethods: ['generateContent']},
+        {name: 'models/gemini-3.8-flash-lite-tts', supportedGenerationMethods: ['generateContent']},
+      ]})
+    }
+    const body = await request.json()
+    if (body.response_format?.type === 'text') return interactionOutput({type: 'text', text: '{"ok":true}'})
+    return Response.json({error: {code: 429, status: 'RESOURCE_EXHAUSTED', message: 'Quota exceeded'}}, {status: 429})
+  })
+  await assert.rejects(testConnection(defaultSettings, fakeKey), error => {
+    assert.ok(error instanceof Error)
+    assert.equal(Reflect.get(error, 'code'), 'QUOTA_EXCEEDED')
+    assert.match(error.message, /gemini-3\.8-flash-tts/u)
+    assert.match(error.message, /gemini-3\.8-flash-lite-tts/u)
+    return true
+  })
 })

@@ -90,6 +90,20 @@ test('concat manifest preserves exact frame durations and fast mode enables stat
     config: {...video.config, strokeAnimation: true},
     scenes: [{...video.scenes[0], strokes: [{character: '森', paths: ['M0 0L1 1']}]}],
   }), false)
+  assert.equal(shouldRenderFastVideo({
+    ...video,
+    config: {
+      ...video.config,
+      theme: {
+        ...video.config.theme,
+        logoImage: '/api/assets/' + 'a'.repeat(64) + '.png',
+        logoPosition: 'custom',
+        logoX: 5,
+        logoY: 27,
+        logoSize: 18,
+      },
+    },
+  }), true)
 })
 
 function pngChunk(type: string, data: Buffer) {

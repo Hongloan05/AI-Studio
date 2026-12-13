@@ -1,4 +1,5 @@
 import {GoogleGenAI, Modality} from '@google/genai'
+import {createHash} from 'node:crypto'
 import {setTimeout as delay} from 'node:timers/promises'
 import {z} from 'zod'
 import type {KeyHealthStatus, Settings} from '../../shared/contracts.ts'
@@ -30,6 +31,12 @@ function modelName(model: string) {
 const isLegacyModel = (model: string) => /^gemini-2\./i.test(model)
 
 type ModelCatalog = {text: string[]; tts: string[]}
+type ModelCatalogResult = {text: string[]; tts: string[]; recommended: {text: string; tts: string}}
+
+const runtimeCacheTtlMs = 5 * 60_000
+const keyFingerprint = (secret: string) => createHash('sha256').update(secret).digest('hex').slice(0, 16)
+let cachedCatalog: {fingerprint: string; expiresAt: number; value: ModelCatalogResult} | undefined
+let cachedTextModel: {fingerprint: string; expiresAt: number; model: string} | undefined
 
 // Prefer newest general-purpose text and single-speaker TTS from the account's catalog.
 const preferredModels = {
@@ -95,8 +102,13 @@ export async function checkKey(key?: string) {
   return {ok: true}
 }
 
-export async function getModels(key?: string, maxAttempts = 3) {
-  return connectionStep('Tải danh sách model', () => withGemini(async (client) => {
+export async function getModels(key?: string, maxAttempts = 3, forceRefresh = false): Promise<ModelCatalogResult> {
+  const activeKey = key || await getKey()
+  const fingerprint = activeKey ? keyFingerprint(activeKey) : ''
+  if (!key && !forceRefresh && cachedCatalog && Date.now() < cachedCatalog.expiresAt && cachedCatalog.fingerprint === fingerprint) {
+    return cachedCatalog.value
+  }
+  const value = await connectionStep('Tải danh sách model', () => withGemini(async (client) => {
     const text: string[] = []
     const tts: string[] = []
     for await (const model of await client.models.list({config: {pageSize: 100}})) {
@@ -117,7 +129,11 @@ export async function getModels(key?: string, maxAttempts = 3) {
         tts: rankModels(sortedTts, 'tts')[0] ?? '',
       },
     }
-  }, key, undefined, maxAttempts))
+  }, activeKey, undefined, maxAttempts))
+  if (!key && activeKey) {
+    cachedCatalog = {fingerprint, expiresAt: Date.now() + runtimeCacheTtlMs, value}
+  }
+  return value
 }
 
 async function candidateModels(settings: Settings, mode: keyof ModelCatalog, key?: string, catalog?: ModelCatalog) {
@@ -133,15 +149,40 @@ async function selectedModel(settings: Settings, mode: keyof ModelCatalog, key?:
   return (await candidateModels(settings, mode, key, catalog))[0]
 }
 
+export const speechCandidates = (settings: Settings, key?: string, catalog?: ModelCatalog) =>
+  candidateModels(settings, 'tts', key, catalog)
+
 export const selectSpeechModel = (settings: Settings, key?: string) => selectedModel(settings, 'tts', key)
 
 const fallbackCodes = new Set(['QUOTA_EXCEEDED', 'NETWORK_ERROR', 'MODEL_UNAVAILABLE', 'GEMINI_FAILED'])
 
+export function isFallbackableGeminiError(error: unknown) {
+  return error instanceof ApiError && fallbackCodes.has(error.code)
+}
+
+export function quotaWithModelDetails(error: unknown, kind: 'Text' | 'TTS', models: string[]) {
+  if (!(error instanceof ApiError) || error.code !== 'QUOTA_EXCEEDED' || !models.length) return error
+  const uniqueModels = [...new Set(models)]
+  const hint = kind === 'TTS'
+    ? 'Hạn mức giọng đọc (TTS) tính riêng cho từng model trong Google AI Studio — key Text vẫn có thể còn dùng được. Chờ hạn mức đặt lại, đổi TTS Model khác trong Settings, hoặc tắt giọng đọc để xuất video không cần TTS.'
+    : 'Kiểm tra giới hạn của model Text trong Google AI Studio hoặc thử lại sau khi hạn mức được đặt lại.'
+  return new ApiError(error.status, error.code, `Quota exceeded (${kind}: ${uniqueModels.join(', ')}). ${hint}`)
+}
+
 async function generateStructuredWithModel<T extends z.ZodType>(
   settings: Settings, schema: T, instruction: string, input: string, key?: string, catalog?: ModelCatalog, maxAttempts?: number,
 ): Promise<{data: z.infer<T>; model: string}> {
-  const candidates = await candidateModels(settings, 'text', key, catalog)
-  const automatic = !settings.textModel && candidates.length > 1
+  const activeKey = key || await getKey()
+  const fingerprint = activeKey ? keyFingerprint(activeKey) : ''
+  const rawCandidates = await candidateModels(settings, 'text', key ? activeKey : undefined, catalog)
+  const automatic = !settings.textModel && rawCandidates.length > 1
+  const cachedHit = !key && automatic && cachedTextModel && Date.now() < cachedTextModel.expiresAt
+    && cachedTextModel.fingerprint === fingerprint && rawCandidates.includes(cachedTextModel.model)
+    ? cachedTextModel.model
+    : ''
+  const candidates = cachedHit
+    ? [cachedHit, ...rawCandidates.filter(name => name !== cachedHit)]
+    : rawCandidates
   const attemptsPerModel = maxAttempts ?? (automatic ? 1 : 3)
   const jsonSchema = z.toJSONSchema(schema, {
     io: 'input',
@@ -163,8 +204,10 @@ async function generateStructuredWithModel<T extends z.ZodType>(
   let text: string | undefined
   let usedModel = candidates[0]
   let lastError: unknown
+  const attempted: string[] = []
   for (const [index, model] of candidates.entries()) {
     usedModel = model
+    attempted.push(model)
     try {
       text = await withGemini(async (client) => {
         if (isLegacyModel(model)) {
@@ -179,17 +222,23 @@ async function generateStructuredWithModel<T extends z.ZodType>(
           response_format: {type: 'text', mime_type: 'application/json', schema: jsonSchema},
         }, {maxRetries: 0})
         return result.output_text
-      }, key, undefined, index + 1 < candidates.length && automatic ? 1 : attemptsPerModel)
+      }, activeKey, undefined, index + 1 < candidates.length && automatic ? 1 : attemptsPerModel)
       lastError = undefined
+      if (!key && automatic && activeKey) {
+        cachedTextModel = {fingerprint, expiresAt: Date.now() + runtimeCacheTtlMs, model: usedModel}
+      }
       break
     } catch (error) {
       lastError = error
-      if (!automatic || !(error instanceof ApiError) || !fallbackCodes.has(error.code) || index + 1 >= candidates.length) {
-        throw error
+      if (!key && cachedTextModel?.model === model && cachedTextModel.fingerprint === fingerprint) {
+        cachedTextModel = undefined
+      }
+      if (!automatic || !isFallbackableGeminiError(error) || index + 1 >= candidates.length) {
+        throw quotaWithModelDetails(error, 'Text', attempted)
       }
     }
   }
-  if (lastError) throw lastError
+  if (lastError) throw quotaWithModelDetails(lastError, 'Text', attempted)
 
   try {
     return {data: schema.parse(JSON.parse(text ?? '')), model: usedModel}
@@ -202,7 +251,9 @@ export async function generateStructured<T extends z.ZodType>(settings: Settings
   return (await generateStructuredWithModel(settings, schema, instruction, input, key, catalog)).data
 }
 
-export async function synthesize(settings: Settings, text: string, model: string, key?: string, signal?: AbortSignal) {
+export async function synthesize(
+  settings: Settings, text: string, model: string, key?: string, signal?: AbortSignal, maxAttempts = 3,
+) {
   if (!isLegacyModel(model) && model !== 'gemini-3.1-flash-tts-preview') {
     const interaction = await withGemini((client) => client.interactions.create({
       model, store: false,
@@ -212,7 +263,7 @@ export async function synthesize(settings: Settings, text: string, model: string
       }],
       response_format: {type: 'audio', mime_type: 'audio/wav', sample_rate: 24000},
       generation_config: {speech_config: [{voice: settings.voice}]},
-    }, {signal, maxRetries: 0}), key, signal)
+    }, {signal, maxRetries: 0}), key, signal, maxAttempts)
     const audio = interaction.output_audio
     if (!audio?.data) throw new ApiError(502, 'TTS_FAILED', 'TTS generation failed. Gemini không trả về âm thanh.')
     return {bytes: Buffer.from(audio.data, 'base64'), mime: audio.mime_type ?? ''}
@@ -225,10 +276,32 @@ export async function synthesize(settings: Settings, text: string, model: string
       speechConfig: {voiceConfig: {prebuiltVoiceConfig: {voiceName: settings.voice}}},
       abortSignal: signal,
     },
-  }), key, signal)
+  }), key, signal, maxAttempts)
   const audio = response.candidates?.[0]?.content?.parts?.map((part) => part.inlineData).find((part) => part?.data)
   if (!audio?.data) throw new ApiError(502, 'TTS_FAILED', 'TTS generation failed. Gemini không trả về âm thanh.')
   return {bytes: Buffer.from(audio.data, 'base64'), mime: audio.mimeType ?? ''}
+}
+
+async function synthesizeWithFallback(
+  settings: Settings, text: string, key?: string, catalog?: ModelCatalog, signal?: AbortSignal,
+) {
+  const candidates = await candidateModels(settings, 'tts', key, catalog)
+  const automatic = !settings.ttsModel && candidates.length > 1
+  const attempted: string[] = []
+  let lastError: unknown
+  for (const [index, model] of candidates.entries()) {
+    attempted.push(model)
+    try {
+      const result = await synthesize(settings, text, model, key, signal, index + 1 < candidates.length && automatic ? 1 : 3)
+      return {...result, model}
+    } catch (error) {
+      lastError = error
+      if (!automatic || !isFallbackableGeminiError(error) || index + 1 >= candidates.length) {
+        throw quotaWithModelDetails(error, 'TTS', attempted)
+      }
+    }
+  }
+  throw quotaWithModelDetails(lastError, 'TTS', attempted)
 }
 
 export async function testConnection(settings: Settings, key?: string) {
@@ -239,11 +312,11 @@ export async function testConnection(settings: Settings, key?: string) {
     generateStructuredWithModel(settings, z.object({ok: z.boolean()}),
       'Return a JSON object with ok set to true.', 'Connection test.', key, catalog))
   const textModel = textResult.model
-  const ttsModel = await connectionStep('Text đã phản hồi. Chọn model TTS', () =>
+  const initialTtsModel = await connectionStep('Text đã phản hồi. Chọn model TTS', () =>
     selectedModel(settings, 'tts', key, catalog))
-  const audio = await connectionStep('Text đã phản hồi. Thử TTS' + modelLabel(ttsModel, key), () =>
-    synthesize(settings, 'こんにちは。', ttsModel, key))
-  return {...audio, textModel, ttsModel}
+  const audio = await connectionStep('Text đã phản hồi. Thử TTS' + modelLabel(initialTtsModel, key), () =>
+    synthesizeWithFallback(settings, 'こんにちは。', key, catalog))
+  return {...audio, textModel, ttsModel: audio.model}
 }
 
 const deadKeyErrorCodes = new Set([
@@ -269,9 +342,13 @@ export async function probeKeyHealth(key: string, settings: Settings): Promise<{
       catalog,
       1,
     )
+    const primaryTextModel = rankModels(catalog.text, 'text')[0]
+    const statusMessage = primaryTextModel && textResult.model !== primaryTextModel
+      ? `Text dùng được qua ${textResult.model} (${primaryTextModel} đang lỗi/hết quota · hạn mức TTS tính riêng)`
+      : `Còn dùng được (Text · ${textResult.model} · hạn mức TTS tính riêng)`
     return {
       status: 'alive',
-      statusMessage: `Còn dùng được · phản hồi qua ${textResult.model}`,
+      statusMessage,
       testedModel: textResult.model,
     }
   } catch (error) {

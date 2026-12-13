@@ -116,7 +116,7 @@ app.post('/api/gemini/check-key', async (request, response) => {
   const {apiKey} = settingsPatchSchema.pick({apiKey: true}).parse(request.body ?? {})
   response.set('Cache-Control', 'no-store').json(await checkKey(apiKey))
 })
-app.get('/api/gemini/models', async (_request, response) => response.json(await getModels()))
+app.get('/api/gemini/models', async (_request, response) => response.json(await getModels(undefined, 3, true)))
 app.post('/api/gemini/models', async (request, response) => response.json(await getModels(settingsPatchSchema.parse(request.body).apiKey)))
 app.post('/api/gemini/test', async (request, response) => {
   const {apiKey, ...draft} = settingsPatchSchema.parse(request.body ?? {})
@@ -313,6 +313,10 @@ const errors: ErrorRequestHandler = (error, _request, response, next) => {
   response.status(status).json({error: {code: 'REQUEST_FAILED', message: 'Không thể xử lý yêu cầu. Kiểm tra định dạng dữ liệu và các tệp local.'}})
 }
 app.use(errors)
+
+process.on('unhandledRejection', (reason) => {
+  console.error('Unhandled background rejection:', reason)
+})
 
 app.listen(3001, '127.0.0.1', async () => {
   console.log('Kanji AI Studio API · http://127.0.0.1:3001')

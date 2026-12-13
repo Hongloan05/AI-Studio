@@ -33,7 +33,7 @@ export function PreviewPoster({ theme, questionText = 'これはなんですか�
     <div className={'poster-timer ' + (theme?.countdownStyle && theme.countdownStyle !== 'bar' ? 'poster-timer-ring' : '')}>3</div>
     <div className="poster-kanji-wrap" lang="ja"><span className="poster-kanji">自</span><span className="poster-kanji">然</span></div>
     {theme?.showMeaning && <small>Thiên nhiên</small>}
-    <div className="poster-options" lang="ja">{['しぜん', 'しま', 'あつい'].map((option, index) => <div className="poster-option" key={option}><b>{'ABC'[index]}</b>{option}</div>)}</div>
+    <div className="poster-options" lang="ja">{['しぜん', 'しま', 'あつい', 'もり'].map((option, index) => <div className="poster-option" key={option}><b>{'ABCD'[index]}</b>{option}</div>)}</div>
     <div className="poster-foot">{theme?.watermark ?? 'KANJI AI STUDIO'}</div>
   </div>
 }

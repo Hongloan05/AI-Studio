@@ -5,7 +5,7 @@ import {fileURLToPath, pathToFileURL} from 'node:url'
 import {test} from 'node:test'
 import {z} from 'zod'
 import {generateStructured, synthesize} from '../server/ai/gemini.ts'
-import {toWave, wavDuration} from '../server/audio.ts'
+import {repeatWaveWithGap, toWave, trimWaveSilence, wavDuration} from '../server/audio.ts'
 import {defaultSettings} from '../server/settings.ts'
 
 test('structured Gemini text passes through Zod before use', async (context) => {
@@ -143,4 +143,112 @@ test('Gemini errors report invalid keys and retry a temporary network failure a 
   online = false
   await assert.rejects(synthesizeWithKey(), {status: 503, code: 'NETWORK_ERROR'})
   assert.equal(requests, 4)
+})
+
+test('generateAudio falls back across automatic TTS models on quota exceeded', async context => {
+  const root = fileURLToPath(new URL('../', import.meta.url))
+  const fixtureParent = join(root, 'data', 'jobs')
+  await mkdir(fixtureParent, {recursive: true})
+  const fixture = await mkdtemp(join(fixtureParent, '.kanji-audio-fallback-'))
+  context.after(async () => {
+    await rm(fixture, {force: true, recursive: true})
+  })
+
+  const modules = ['server/ai/gemini.ts', 'server/ai/gemini-error.ts', 'server/audio.ts', 'server/core.ts', 'server/settings.ts', 'shared/contracts.ts']
+  for (const module of modules) {
+    const destination = join(fixture, module)
+    await mkdir(dirname(destination), {recursive: true})
+    await copyFile(join(root, module), destination)
+  }
+
+  const wave = toWave(Buffer.alloc(24_000, 0x32), 'audio/L16;rate=24000')
+  const triedTtsModels: string[] = []
+  context.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+    const request = new Request(input, init)
+    if (request.method === 'GET') {
+      return Response.json({models: [
+        {name: 'models/gemini-3.8-flash-tts', supportedGenerationMethods: ['generateContent']},
+        {name: 'models/gemini-3.8-flash-lite-tts', supportedGenerationMethods: ['generateContent']},
+      ]})
+    }
+    const body = await request.json()
+    triedTtsModels.push(body.model)
+    if (body.model === 'gemini-3.8-flash-tts') {
+      return Response.json({error: {code: 429, status: 'RESOURCE_EXHAUSTED', message: 'Quota exceeded'}}, {status: 429})
+    }
+    return Response.json({
+      id: 'test-interaction', model: body.model, status: 'completed',
+      steps: [{type: 'model_output', content: [{type: 'audio', mime_type: 'audio/wav', data: wave.toString('base64')}]}],
+    })
+  })
+
+  const audio = await import(pathToFileURL(join(fixture, 'server/audio.ts')).href) as typeof import('../server/audio.ts')
+  const settingsModule = await import(pathToFileURL(join(fixture, 'server/settings.ts')).href) as typeof import('../server/settings.ts')
+  const settings = {...settingsModule.defaultSettings, ttsModel: '', audioCacheEnabled: true}
+  const entry = await audio.generateAudio('answer', 'さかな', settings, false, 'test-only-placeholder')
+  assert.deepEqual(triedTtsModels, ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts'])
+  assert.equal(entry.duration, 0.5)
+})
+
+test('answerRepeat > 1 inserts configured silence gaps cleanly without extra Gemini calls', async context => {
+  const single = toWave(Buffer.alloc(24_000, 0x22), 'audio/L16;rate=24000')
+  const spaced = repeatWaveWithGap(single, 3, 1.5)
+  // 3 * 0.5s speech + 2 * 1.5s silence = 4.5s
+  assert.equal(wavDuration(spaced), 4.5)
+
+  const root = fileURLToPath(new URL('../', import.meta.url))
+  const fixtureParent = join(root, 'data', 'jobs')
+  await mkdir(fixtureParent, {recursive: true})
+  const fixture = await mkdtemp(join(fixtureParent, '.kanji-audio-gap-'))
+  context.after(async () => {
+    await rm(fixture, {force: true, recursive: true})
+  })
+
+  const modules = ['server/ai/gemini.ts', 'server/ai/gemini-error.ts', 'server/audio.ts', 'server/core.ts', 'server/settings.ts', 'shared/contracts.ts']
+  for (const module of modules) {
+    const destination = join(fixture, module)
+    await mkdir(dirname(destination), {recursive: true})
+    await copyFile(join(root, module), destination)
+  }
+
+  let calls = 0
+  context.mock.method(globalThis, 'fetch', async () => {
+    calls++
+    return Response.json({
+      candidates: [{content: {role: 'model', parts: [{inlineData: {mimeType: 'audio/L16;rate=24000;codec=pcm', data: Buffer.alloc(24_000, 0x22).toString('base64')}}]}}],
+    })
+  })
+
+  const audio = await import(pathToFileURL(join(fixture, 'server/audio.ts')).href) as typeof import('../server/audio.ts')
+  const settingsModule = await import(pathToFileURL(join(fixture, 'server/settings.ts')).href) as typeof import('../server/settings.ts')
+  assert.equal(settingsModule.defaultSettings.optionsCount, 4)
+
+  const first = await audio.generateAudio('answer', 'みず', {
+    ...settingsModule.defaultSettings,
+    ttsModel: 'gemini-2.test-tts',
+    answerRepeat: 2,
+    answerRepeatGapSeconds: 1.5,
+  }, false, 'test-only-placeholder')
+  // 2 * 0.5s + 1 * 1.5s = 2.5s
+  assert.equal(first.duration, 2.5)
+  assert.equal(calls, 1)
+
+  const second = await audio.generateAudio('answer', 'みず', {
+    ...settingsModule.defaultSettings,
+    ttsModel: 'gemini-2.test-tts',
+    answerRepeat: 3,
+    answerRepeatGapSeconds: 0.2,
+  }, false, 'test-only-placeholder')
+  // 3 * 0.5s + 2 * 0.2s = 1.9s, reuses cached single phrase with zero new network calls
+  assert.equal(second.duration, 1.9)
+  assert.equal(calls, 1)
+
+  const paddedPcm = Buffer.concat([
+    Buffer.alloc(24_000 * 2, 0),
+    Buffer.alloc(12_000 * 2, 0x32),
+    Buffer.alloc(24_000 * 2, 0),
+  ])
+  const trimmed = trimWaveSilence(toWave(paddedPcm, 'audio/L16;rate=24000'))
+  // 0.5s spoken + ~0.03s lead/tail pad = 0.56s (instead of 2.5s)
+  assert.equal(Math.round(wavDuration(trimmed) * 100) / 100, 0.56)
 })

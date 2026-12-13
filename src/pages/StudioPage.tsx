@@ -145,6 +145,11 @@ export function StudioPage() {
           </form>
         </Panel>
         <Message>{error && <>{error}{errorCode === 'MISSING_API_KEY' && <> <Link to="/settings">Mở Settings</Link>.</>}</>}</Message>
+        {busy && <p className="muted" role="status">
+          {busy === 'analyze' && 'Đang phân tích prompt và danh sách từ vựng…'}
+          {busy === 'preview' && 'Đang chuẩn bị bản xem trước video…'}
+          {busy === 'render' && 'Đang phân tích prompt và đẩy video vào Render Queue…'}
+        </p>}
         <Message tone="warning">{warning}</Message>
         <Message tone="success">{message && <>{message} <Link to="/queue">Xem hàng đợi</Link>.</>}</Message>
         {!!jobs.length && <Panel className="stack">

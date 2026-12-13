@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AudioLines, Download, Eye, EyeOff, FolderOpen, KeyRound, Link2, Monitor, RefreshCw, Save, Settings2, ShieldCheck, Trash2, Volume2 } from 'lucide-react'
 import type { ApiKeyHistoryItem, AudioEntry, KeyHealthStatus, Settings } from '../../shared/contracts'
-import { Button, Field, Message, NumberField, PageTitle, Panel, PanelTitle, Toggle } from '../components/Controls'
+import { Button, CollapsiblePanel, Field, Message, NumberField, PageTitle, Panel, Toggle } from '../components/Controls'
 import { api, formatDuration, getError } from '../services/api'
 
 const voices = ['Zephyr', 'Puck', 'Charon', 'Kore', 'Fenrir', 'Leda', 'Orus', 'Aoede', 'Callirrhoe', 'Autonoe', 'Enceladus', 'Iapetus', 'Umbriel', 'Algieba', 'Despina', 'Erinome', 'Algenib', 'Rasalgethi', 'Laomedeia', 'Achernar', 'Alnilam', 'Schedar', 'Gacrux', 'Pulcherrima', 'Achird', 'Zubenelgenubi', 'Vindemiatrix', 'Sadachbia', 'Sadaltager', 'Sulafat']
@@ -214,6 +214,7 @@ export function SettingsPage() {
           ...connectionSettings(),
           answerSuffix: draft?.answerSuffix,
           answerRepeat: draft?.answerRepeat,
+          answerRepeatGapSeconds: draft?.answerRepeatGapSeconds,
           audioCacheEnabled: draft?.audioCacheEnabled,
         },
       })
@@ -261,8 +262,15 @@ export function SettingsPage() {
           return 'Đã lưu cấu hình local.'
         })
       }}>
-        <Panel>
-          <PanelTitle icon={<KeyRound />} title="Gemini API" action={<a className="button button-quiet" href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer"><Link2 size={15} /> Lấy API Key</a>} />
+        <CollapsiblePanel
+          icon={<KeyRound />}
+          title="Gemini API"
+          detail={draft.hasApiKey
+            ? `Đã lưu khóa · Text: ${draft.textModel || 'tự động'} · TTS: ${draft.ttsModel || 'tự động'}`
+            : 'Chưa kết nối Gemini API Key'}
+          defaultOpen={!draft.hasApiKey}
+          action={<a className="button button-quiet" href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer"><Link2 size={15} /> Lấy API Key</a>}
+        >
           <div className="stack">
             <details className="config">
               <summary>Cách lấy và kết nối API Key</summary>
@@ -389,10 +397,14 @@ export function SettingsPage() {
               </div>
             </details>
           </div>
-        </Panel>
+        </CollapsiblePanel>
         <div className="two-col">
-          <Panel>
-            <PanelTitle icon={<AudioLines />} title="Giọng đọc tiếng Nhật" />
+          <CollapsiblePanel
+            icon={<AudioLines />}
+            title="Giọng đọc tiếng Nhật"
+            detail={`${draft.voice} · Câu hỏi: ${draft.voiceEnabled ? 'bật' : 'tắt'} · Đáp án: ${draft.answerVoice ? `${draft.answerRepeat} lần` : 'tắt'}${draft.answerVoice && draft.answerRepeat > 1 ? ` (cách ${draft.answerRepeatGapSeconds}s)` : ''}`}
+            defaultOpen={false}
+          >
             <div className="stack">
               <Field label="Voice name"><input list="gemini-voices" value={draft.voice} onChange={(event) => update({ voice: event.target.value })} disabled={!!busy} required maxLength={40} />
                 <datalist id="gemini-voices">{voices.map((voice) => <option key={voice} value={voice} />)}</datalist>
@@ -403,6 +415,16 @@ export function SettingsPage() {
               <Toggle label="Giọng đọc đáp án" checked={draft.answerVoice} onChange={(answerVoice) => update({ answerVoice })} />
               <Toggle label="Thêm です。sau đáp án" checked={draft.answerSuffix} onChange={(answerSuffix) => update({ answerSuffix })} />
               <NumberField label="Số lần đọc đáp án" min={1} max={4} value={draft.answerRepeat} onChange={(answerRepeat) => update({ answerRepeat })} />
+              {draft.answerRepeat > 1 && (
+                <NumberField
+                  label="Khoảng cách giữa các lần đọc (giây)"
+                  min={0}
+                  max={10}
+                  step="0.1"
+                  value={draft.answerRepeatGapSeconds}
+                  onChange={(answerRepeatGapSeconds) => update({ answerRepeatGapSeconds })}
+                />
+              )}
               <div className="stack">
                 <Button busy={busy === 'question'} disabled={!!busy} onClick={() => void testAudio('question')}><Volume2 size={15} /> Test Question Audio</Button>
                 {feedback?.action === 'question' && <Message tone={feedback.tone}>{feedback.message}</Message>}
@@ -413,22 +435,31 @@ export function SettingsPage() {
                 {samples.answer && <audio key={samples.answer.id} aria-label="Nghe thử đáp án" className="audio-control" controls src={samples.answer.url} />}
               </div>
             </div>
-          </Panel>
+          </CollapsiblePanel>
           <div className="stack">
-            <Panel>
-              <PanelTitle icon={<Settings2 />} title="Video mặc định" />
+            <CollapsiblePanel
+              icon={<Settings2 />}
+              title="Video mặc định"
+              detail={`${draft.secondsPerQuestion}s/câu · Đếm ngược ${draft.countdownSeconds}s · Nghỉ ${draft.questionGapSeconds}s · ${draft.optionsCount} đáp án`}
+              defaultOpen={false}
+            >
               <div className="field-grid">
-                <NumberField label="Giây mỗi câu" min={3} max={120} step="0.1" value={draft.secondsPerQuestion} onChange={(secondsPerQuestion) => update({ secondsPerQuestion })} />
+                <NumberField label="Giây mỗi câu (tối đa)" min={3} max={120} step="0.1" value={draft.secondsPerQuestion} onChange={(secondsPerQuestion) => update({ secondsPerQuestion })} />
                 <NumberField label="Giây đếm ngược" min={1} max={60} step="0.1" value={draft.countdownSeconds} onChange={(countdownSeconds) => update({ countdownSeconds })} />
+                <NumberField label="Nghỉ sau đáp án (giây)" min={0.2} max={10} step="0.1" value={draft.questionGapSeconds} onChange={(questionGapSeconds) => update({ questionGapSeconds })} />
                 <NumberField label="Số đáp án" min={2} max={4} value={draft.optionsCount} onChange={(optionsCount) => update({ optionsCount })} />
-                <NumberField label="FPS" min={12} max={60} value={draft.fps} onChange={(fps) => update({ fps })} />
                 <NumberField label="Chiều rộng" min={240} max={2160} step={2} value={draft.resolution.width} onChange={(width) => update({ resolution: { ...draft.resolution, width } })} />
                 <NumberField label="Chiều cao" min={240} max={2160} step={2} value={draft.resolution.height} onChange={(height) => update({ resolution: { ...draft.resolution, height } })} />
+                <NumberField label="FPS" min={12} max={60} value={draft.fps} onChange={(fps) => update({ fps })} />
               </div>
               <Toggle label="Bật animation nét viết KanjiVG" checked={draft.strokeAnimation} onChange={(strokeAnimation) => update({ strokeAnimation })} />
-            </Panel>
-            <Panel>
-              <PanelTitle icon={<FolderOpen />} title="Kết xuất và bộ nhớ đệm" />
+            </CollapsiblePanel>
+            <CollapsiblePanel
+              icon={<FolderOpen />}
+              title="Kết xuất và bộ nhớ đệm"
+              detail={`${draft.outputDirectory} · ${draft.renderConcurrency} luồng · Cache WAV: ${draft.audioCacheEnabled ? 'bật' : 'tắt'}`}
+              defaultOpen={false}
+            >
               <div className="stack">
                 <Field label="Thư mục xuất video" hint="Nhập output hoặc một thư mục con, ví dụ output/lesson-5.">
                   <input required value={draft.outputDirectory} onChange={(event) => update({ outputDirectory: event.target.value })} />
@@ -436,14 +467,18 @@ export function SettingsPage() {
                 <NumberField label="Số video render đồng thời" min={1} max={3} value={draft.renderConcurrency} onChange={(renderConcurrency) => update({ renderConcurrency })} />
                 <Toggle label="Tái sử dụng WAV trong audio cache" checked={draft.audioCacheEnabled} onChange={(audioCacheEnabled) => update({ audioCacheEnabled })} />
               </div>
-            </Panel>
+            </CollapsiblePanel>
           </div>
         </div>
         {feedback?.action === 'save' && <Message tone={feedback.tone}>{feedback.message}</Message>}
         <div className="button-row"><Button type="submit" variant="primary" busy={busy === 'save'} disabled={!!busy}><Save size={16} /> Save Configuration</Button></div>
       </form>}
-      <Panel>
-        <PanelTitle icon={<Monitor />} title="Ứng dụng chạy nhanh trên Windows (.exe)" detail="Khởi chạy Kanji AI Studio bằng 1 cú nhấp đúp mà không cần mở IDE hay terminal." />
+      <CollapsiblePanel
+        icon={<Monitor />}
+        title="Ứng dụng chạy nhanh trên Windows (.exe)"
+        detail="Khởi chạy Kanji AI Studio bằng 1 cú nhấp đúp mà không cần mở IDE hay terminal."
+        defaultOpen={false}
+      >
         <div className="stack">
           <ul className="warnings muted">
             <li>Tệp <code>KanjiAIStudio.exe</code> tự động khởi chạy máy chủ nền và mở trình duyệt tới ứng dụng.</li>
@@ -457,7 +492,7 @@ export function SettingsPage() {
             </Button>
           </div>
         </div>
-      </Panel>
+      </CollapsiblePanel>
     </div>
   </>
 }

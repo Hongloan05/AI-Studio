@@ -6,7 +6,7 @@ import { KanjiQuizVideo } from './KanjiQuizVideo'
 
 const defaultProps: VideoProps = {
   config: {
-    videoCount: 1, words: [], secondsPerQuestion: 10, countdownSeconds: 5, optionsCount: 3,
+    videoCount: 1, words: [], secondsPerQuestion: 10, countdownSeconds: 5, optionsCount: 4,
     questionText: 'これはなんですか？', strokeAnimation: false, voiceEnabled: false, answerVoice: false,
     resolution: { width: 1080, height: 1920 }, fps: 30, removeDuplicates: false,
     outputFileName: 'Kanji_Quiz', theme: defaultTheme,

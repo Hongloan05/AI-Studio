@@ -84,9 +84,9 @@ export function buildFastConcatManifest(scenes: readonly Pick<Scene, 'durationFr
   return lines.join('\n') + '\n'
 }
 
-async function resolveBackgroundAsset(backgroundImage: string) {
-  if (!backgroundImage) return null
-  const trimmed = backgroundImage.startsWith(`${origin}/`) ? backgroundImage.slice(origin.length) : backgroundImage
+async function resolveLocalMediaAsset(assetUrl: string) {
+  if (!assetUrl) return null
+  const trimmed = assetUrl.startsWith(`${origin}/`) ? assetUrl.slice(origin.length) : assetUrl
   const asset = /^\/api\/assets\/([a-f0-9]{64}\.(?:png|jpg|jpeg|webp))$/i.exec(trimmed)
   if (!asset) return null
   return readFile(path.join(dataDirectory, 'assets', asset[1])).catch(() => null)
@@ -99,19 +99,6 @@ async function duplicateOutput(source: string, target: string) {
     if (!['EXDEV', 'ENOTSUP', 'EPERM', 'ENOSYS', 'EMLINK'].includes((error as NodeJS.ErrnoException).code ?? '')) throw error
     await copyFile(source, target, constants.COPYFILE_EXCL)
   }
-}
-
-function logoIntersectsCountdownBox(theme: VideoProps['config']['theme'], width: number, height: number, box: CountdownRect) {
-  if (!theme.logoImage) return false
-  const padX = width * 0.035
-  const padY = height * 0.035
-  const safeW = width - padX * 2
-  const safeH = height - padY * 2
-  const logoW = safeW * (theme.logoSize / 100)
-  const logoH = safeH * (Math.min(45, theme.logoSize * 1.5) / 100)
-  const left = padX + (safeW - logoW) * (theme.logoX / 100)
-  const top = padY + (safeH - logoH) * (theme.logoY / 100)
-  return !(left + logoW < box.x - 2 || left > box.x + box.width + 2 || top + logoH < box.y - 2 || top > box.y + box.height + 2)
 }
 
 function isRectWithinBounds(rect: Record<string, unknown> | undefined, maxWidth: number, maxHeight: number) {
@@ -193,8 +180,29 @@ function drawBackgroundPatch(ctx, W, H, theme, bgBitmap, bx, by, bw, bh) {
   }
   ctx.restore();
 }
+function computeLogoRect(W, H, theme, bmp) {
+  if (!bmp || !bmp.width || !bmp.height) return null;
+  const padX = W * 0.035;
+  const padY = H * 0.035;
+  const safeW = W - padX * 2;
+  const safeH = H - padY * 2;
+  const boxW = safeW * (theme.logoSize / 100);
+  const maxH = safeH * (Math.min(45, theme.logoSize * 1.5) / 100);
+  const boxH = Math.min(boxW * (bmp.height / bmp.width), maxH);
+  const left = padX + (safeW - boxW) * (theme.logoX / 100);
+  const top = padY + (safeH - boxH) * (theme.logoY / 100);
+  const scale = Math.min(boxW / bmp.width, boxH / bmp.height);
+  const drawW = bmp.width * scale;
+  const drawH = bmp.height * scale;
+  return {
+    x: left + (boxW - drawW) / 2,
+    y: top + (boxH - drawH) / 2,
+    w: drawW,
+    h: drawH,
+  };
+}
 self.onmessage = async ({ data }) => {
-  const { width, height, fps, theme, fontUrl, bgUrl, tasks, port } = data;
+  const { width, height, fps, theme, fontUrl, bgUrl, logoUrl, tasks, port } = data;
   const font = new FontFace('Kanji Studio Noto Sans JP', 'url(' + fontUrl + ')', { weight: '100 900' });
   await font.load();
   self.fonts.add(font);
@@ -203,10 +211,37 @@ self.onmessage = async ({ data }) => {
     const bgRes = await fetch(bgUrl);
     bgBitmap = await createImageBitmap(await bgRes.blob());
   }
+  let logoBitmap = null;
+  if (logoUrl) {
+    const logoRes = await fetch(logoUrl);
+    logoBitmap = await createImageBitmap(await logoRes.blob());
+  }
+  const logoDraw = computeLogoRect(width, height, theme, logoBitmap);
   const canvas = new OffscreenCanvas(width, height);
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { alpha: false });
   const bitmaps = new Map();
   const bgPatches = new Map();
+  const uploads = new Set();
+  let uploadError = null;
+  async function enqueueUpload(name, blobPromise) {
+    if (uploadError) throw uploadError;
+    const blob = await blobPromise;
+    const body = await blob.arrayBuffer();
+    while (uploads.size >= 4) {
+      await Promise.race(uploads);
+      if (uploadError) throw uploadError;
+    }
+    let job;
+    job = fetch('http://127.0.0.1:' + port + '/frame/' + name, { method: 'POST', body })
+      .then((res) => {
+        if (!res.ok) throw new Error('Frame upload HTTP ' + res.status);
+      })
+      .catch((err) => {
+        uploadError ??= err;
+      })
+      .finally(() => uploads.delete(job));
+    uploads.add(job);
+  }
   for (const task of tasks) {
     if (task.kind === 'cache-bitmap') {
       const bmp = await createImageBitmap(new Blob([task.png], { type: 'image/png' }));
@@ -217,8 +252,7 @@ self.onmessage = async ({ data }) => {
       ctx.clearRect(0, 0, width, height);
       ctx.drawImage(bmp, 0, 0);
       if (!task.cacheKey) bmp.close();
-      const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.85 });
-      await fetch('http://127.0.0.1:' + port + '/frame/' + task.name, { method: 'POST', body: await blob.arrayBuffer() });
+      await enqueueUpload(task.name, canvas.convertToBlob({ type: 'image/jpeg', quality: 0.85 }));
     } else {
       const baseBmp = bitmaps.get('base_' + task.sceneIndex);
       const { layout, countdownStartFrame, revealFrame } = task;
@@ -236,6 +270,10 @@ self.onmessage = async ({ data }) => {
         drawBackgroundPatch(pctx, width, height, theme, bgBitmap, bx, by, bw, bh);
         bgPatches.set(patchKey, bgPatch);
       }
+      const logoHitsPatch = Boolean(
+        logoDraw && logoBitmap
+        && !(logoDraw.x + logoDraw.w < bx || logoDraw.x > bx + bw || logoDraw.y + logoDraw.h < by || logoDraw.y > by + bh)
+      );
       const bar = layout.bar;
       const ring = layout.ring;
       const rcx = ring.x + ring.width / 2;
@@ -287,15 +325,25 @@ self.onmessage = async ({ data }) => {
         ctx.textBaseline = 'middle';
         ctx.fillText(String(seconds), rcx, rcy + layout.fontSize * 0.04);
 
-        const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.85 });
-        await fetch('http://127.0.0.1:' + port + '/frame/cd_' + task.sceneIndex + '_' + frame + '.jpg', {
-          method: 'POST', body: await blob.arrayBuffer(),
-        });
+        if (logoHitsPatch) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(bx, by, bw, bh);
+          ctx.clip();
+          ctx.globalAlpha = theme.logoOpacity;
+          ctx.drawImage(logoBitmap, logoDraw.x, logoDraw.y, logoDraw.w, logoDraw.h);
+          ctx.restore();
+        }
+
+        await enqueueUpload('cd_' + task.sceneIndex + '_' + frame + '.jpg', canvas.convertToBlob({ type: 'image/jpeg', quality: 0.85 }));
       }
     }
   }
+  while (uploads.size > 0) await Promise.all([...uploads]);
+  if (uploadError) throw uploadError;
   for (const bmp of bitmaps.values()) bmp.close();
   if (bgBitmap) bgBitmap.close();
+  if (logoBitmap) logoBitmap.close();
   self.postMessage({ finished: true });
 };
 `
@@ -359,14 +407,15 @@ export async function renderFastVideo({
   if (keyBuffers.size !== keyFrames.length || layouts.size !== scenes.length) {
     return false
   }
-  if ([...layouts.values()].some(layout => logoIntersectsCountdownBox(inputProps.config.theme, composition.width, composition.height, layout.box))) {
-    return false
-  }
 
   const outputDir = await mkdtemp(path.join(temporaryDirectory, 'fast-'))
-  const fontBytes = await readFile(path.join(rootDirectory, 'public', 'fonts', 'NotoSansJP.ttf'))
-  const bgBytes = await resolveBackgroundAsset(inputProps.config.theme.backgroundImage)
+  const [fontBytes, bgBytes, logoBytes] = await Promise.all([
+    readFile(path.join(rootDirectory, 'public', 'fonts', 'NotoSansJP.ttf')),
+    resolveLocalMediaAsset(inputProps.config.theme.backgroundImage),
+    resolveLocalMediaAsset(inputProps.config.theme.logoImage),
+  ])
   if (inputProps.config.theme.backgroundImage && !bgBytes) return false
+  if (inputProps.config.theme.logoImage && !logoBytes) return false
 
   let doneUnits = 0
   let totalRenderUnits = 1
@@ -386,6 +435,10 @@ export async function renderFastVideo({
     }
     if (request.method === 'GET' && request.url === '/bg-image' && bgBytes) {
       response.writeHead(200, {'Content-Type': 'application/octet-stream'}).end(bgBytes)
+      return
+    }
+    if (request.method === 'GET' && request.url === '/logo-image' && logoBytes) {
+      response.writeHead(200, {'Content-Type': 'application/octet-stream'}).end(logoBytes)
       return
     }
     if (request.method === 'POST' && request.url?.startsWith('/frame/')) {
@@ -419,7 +472,7 @@ export async function renderFastVideo({
   signal.addEventListener('abort', abortWorkerPage, {once: true})
 
   try {
-    const workerCount = Math.min(4, Math.max(2, availableParallelism()))
+    const workerCount = Math.min(8, Math.max(2, availableParallelism()))
     const allCountdownItems: Array<{sceneIndex: number; frame: number}> = []
     const keyframeSpecs: Array<{kind: 'keyframe'; name: string; cacheKey?: string; pngBase64: string}> = []
     for (let i = 0; i < scenes.length; i++) {
@@ -501,6 +554,7 @@ export async function renderFastVideo({
 
       const fontUrl = `http://127.0.0.1:${port}/font.ttf`
       const bgUrl = theme.backgroundImage ? `http://127.0.0.1:${port}/bg-image` : ''
+      const logoUrl = theme.logoImage ? `http://127.0.0.1:${port}/logo-image` : ''
       await Promise.all(buckets.map(tasks => new Promise<void>((resolve, reject) => {
         if (!tasks.length) return resolve()
         const worker = new Worker(workerUrl)
@@ -509,7 +563,7 @@ export async function renderFastVideo({
         }
         worker.onerror = (event) => { worker.terminate(); reject(new Error(event.message || 'Worker error')) }
         const transfers = tasks.filter(t => t.png instanceof ArrayBuffer).map(t => t.png as ArrayBuffer)
-        worker.postMessage({width, height, fps, theme, fontUrl, bgUrl, tasks, port}, transfers)
+        worker.postMessage({width, height, fps, theme, fontUrl, bgUrl, logoUrl, tasks, port}, transfers)
       })))
       URL.revokeObjectURL(workerUrl)
     }, {
@@ -536,7 +590,7 @@ export async function renderFastVideo({
     await runFfmpeg([
       '-hide_banner', '-loglevel', 'error', '-n', '-f', 'concat', '-safe', '0', '-i', concatFile,
       '-fps_mode', 'cfr', '-r', String(composition.fps), '-frames:v', String(totalFrames),
-      '-an', '-c:v', 'libx264', '-preset', 'superfast', '-crf', '18', '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
+      '-an', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '19', '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
       '-progress', 'pipe:1', '-nostats', stagingFile,
     ], signal, line => {
       const frame = Number(/^frame=(\d+)$/.exec(line.trim())?.[1])

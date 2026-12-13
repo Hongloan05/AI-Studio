@@ -35,8 +35,10 @@ const namedColors = {lavender: '#f1eafe', sakura: '#ffe8f1', mint: '#dcf7ed'}
 function autoQuestionSeconds(countdownSeconds: number, voiceEnabled: boolean, answerVoice: boolean, settings: Settings) {
   let padding = 2
   if (voiceEnabled) {
+    const repeatCount = Math.max(1, settings.answerRepeat)
+    const gapTotal = Math.max(0, repeatCount - 1) * (settings.answerRepeatGapSeconds ?? 0.5)
     padding = answerVoice
-      ? 5 + Math.max(0, settings.answerRepeat - 1) * 2 + (settings.answerSuffix ? 1 : 0)
+      ? 5 + Math.max(0, repeatCount - 1) * 2 + gapTotal + (settings.answerSuffix ? 1 : 0)
       : 3
   }
   return Math.min(120, Math.max(3, Math.round((countdownSeconds + padding) * 10) / 10))
@@ -250,7 +252,7 @@ export async function prepareVideo(
     scenes.push({
       question, strokes: strokes[i],
       ...timing(config.secondsPerQuestion, config.countdownSeconds, config.fps,
-        questionAudio?.duration, answerAudio?.duration, question.word.kanji, answerDelay),
+        questionAudio?.duration, answerAudio?.duration, question.word.kanji, answerDelay, settings.questionGapSeconds),
       questionAudio: questionAudio?.url, answerAudio: answerAudio?.url,
     })
   }

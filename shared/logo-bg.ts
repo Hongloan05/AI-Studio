@@ -231,3 +231,73 @@ export function findOpaqueBounds(
   const bottom = Math.min(height, maxY + 1 + padding)
   return { x, y, width: right - x, height: bottom - y }
 }
+
+export const LOGO_SAFE_INSET_RATIO = 0.035
+
+export interface StageRect {
+  left: number
+  top: number
+  width: number
+  height: number
+}
+
+export interface LogoDragParams {
+  stage: StageRect
+  logoWidth: number
+  logoHeight: number
+  clientX: number
+  clientY: number
+  grabOffsetX?: number
+  grabOffsetY?: number
+}
+
+function clamp(value: number, min: number, max: number) {
+  return Math.max(min, Math.min(max, value))
+}
+
+/** Converts pointer coordinates inside a 9:16 stage into percentages matching CSS inset 3.5% + translate(-X%, -Y%). */
+export function logoCoordsFromDrag({
+  stage,
+  logoWidth,
+  logoHeight,
+  clientX,
+  clientY,
+  grabOffsetX = logoWidth / 2,
+  grabOffsetY = logoHeight / 2,
+}: LogoDragParams): { logoX: number; logoY: number } {
+  const safeLeft = stage.left + stage.width * LOGO_SAFE_INSET_RATIO
+  const safeTop = stage.top + stage.height * LOGO_SAFE_INSET_RATIO
+  const safeWidth = stage.width * (1 - LOGO_SAFE_INSET_RATIO * 2)
+  const safeHeight = stage.height * (1 - LOGO_SAFE_INSET_RATIO * 2)
+
+  const maxX = Math.max(1, safeWidth - logoWidth)
+  const maxY = Math.max(1, safeHeight - logoHeight)
+
+  const relX = clientX - grabOffsetX - safeLeft
+  const relY = clientY - grabOffsetY - safeTop
+
+  return {
+    logoX: Math.round(clamp(relX / maxX, 0, 1) * 100),
+    logoY: Math.round(clamp(relY / maxY, 0, 1) * 100),
+  }
+}
+
+/** Computes updated logo width percentage (6..36) when dragging the inward corner resize handle. */
+export function logoSizeFromCornerDrag(params: {
+  startSize: number
+  stageWidth: number
+  dx: number
+  dy: number
+  logoX: number
+  logoY: number
+  minSize?: number
+  maxSize?: number
+}): number {
+  const safeWidth = Math.max(1, params.stageWidth * (1 - LOGO_SAFE_INSET_RATIO * 2))
+  const signX = params.logoX > 50 ? -1 : 1
+  const signY = params.logoY > 50 ? -1 : 1
+  const dominantDelta = Math.abs(params.dx) >= Math.abs(params.dy) ? params.dx * signX : params.dy * signY
+  const next = Math.round(params.startSize + (dominantDelta / safeWidth) * 100)
+  return clamp(next, params.minSize ?? 6, params.maxSize ?? 36)
+}
+

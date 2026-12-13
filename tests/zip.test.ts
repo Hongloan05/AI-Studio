@@ -8,6 +8,8 @@ import { analysisSchema, defaultTheme } from '../shared/contracts.ts'
 import type { VideoProps } from '../shared/contracts.ts'
 import { RenderQueue } from '../server/render/render-queue.ts'
 import { createZipArchive } from '../server/render/zip.ts'
+import { groupQueueItems } from '../src/services/jobs.ts'
+import type { RenderJob } from '../src/services/jobs.ts'
 
 test('createZipArchive creates a valid Windows-extractable ZIP preserving exact bytes', async () => {
   const dir = await mkdtemp(path.join(tmpdir(), 'kanji-zip-test-'))
@@ -124,5 +126,48 @@ test('RenderQueue bundles completed N-video batch into one combined ZIP archive'
     }
   } finally {
     await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('groupQueueItems groups multi-video batches into one package card in videoIndex order', () => {
+  const mkJob = (overrides: Partial<RenderJob>): RenderJob => ({
+    id: 'j1',
+    videoIndex: 0,
+    status: 'pending',
+    progress: 0,
+    message: 'Đang chờ',
+    createdAt: '2026-12-11T16:42:54.000Z',
+    updatedAt: '2026-12-11T16:42:54.000Z',
+    ...overrides,
+  })
+
+  const activeGroups = groupQueueItems([
+    mkJob({ id: 'b2', batchId: 'batch-a', batchTotal: 3, videoIndex: 1, status: 'rendering', progress: 40, message: 'Đang xuất MP4' }),
+    mkJob({ id: 'b1', batchId: 'batch-a', batchTotal: 3, videoIndex: 0, status: 'completed', progress: 100, fileName: 'Kanji_001.mp4', outputPath: 'output/Kanji_001.mp4' }),
+    mkJob({ id: 'b3', batchId: 'batch-a', batchTotal: 3, videoIndex: 2, status: 'pending', progress: 0 }),
+    mkJob({ id: 's1', videoIndex: 0, status: 'completed', progress: 100, fileName: 'Single.mp4' }),
+  ])
+
+  assert.equal(activeGroups.length, 2)
+  assert.equal(activeGroups[0].kind, 'batch')
+  if (activeGroups[0].kind === 'batch') {
+    assert.deepEqual(activeGroups[0].items.map(item => item.videoIndex), [0, 1, 2])
+    assert.equal(activeGroups[0].completedCount, 1)
+    assert.equal(activeGroups[0].activeCount, 2)
+    assert.equal(activeGroups[0].status, 'active')
+    assert.equal(activeGroups[0].progress, 47)
+    assert.equal(activeGroups[0].archiveFileName, undefined)
+  }
+  assert.equal(activeGroups[1].kind, 'single')
+
+  const doneGroups = groupQueueItems([
+    mkJob({ id: 'b2', batchId: 'batch-a', batchTotal: 2, videoIndex: 1, status: 'completed', progress: 100, archiveFileName: 'Kanji_001.zip', archivePath: 'output/Kanji_001.zip' }),
+    mkJob({ id: 'b1', batchId: 'batch-a', batchTotal: 2, videoIndex: 0, status: 'completed', progress: 100, archiveFileName: 'Kanji_001.zip', archivePath: 'output/Kanji_001.zip' }),
+  ])
+  assert.equal(doneGroups.length, 1)
+  if (doneGroups[0].kind === 'batch') {
+    assert.equal(doneGroups[0].status, 'completed')
+    assert.equal(doneGroups[0].progress, 100)
+    assert.equal(doneGroups[0].archiveFileName, 'Kanji_001.zip')
   }
 })

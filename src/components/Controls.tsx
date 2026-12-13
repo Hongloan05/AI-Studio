@@ -1,5 +1,5 @@
-import type { ComponentPropsWithoutRef, ReactNode } from 'react'
-import { AlertCircle, CheckCircle2, LoaderCircle } from 'lucide-react'
+import { useState, type ComponentPropsWithoutRef, type ReactNode } from 'react'
+import { AlertCircle, CheckCircle2, ChevronDown, ChevronRight, LoaderCircle } from 'lucide-react'
 
 export function Panel({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <section className={'panel ' + className}>{children}</section>
@@ -57,4 +57,49 @@ export function Toggle({ label, checked, onChange }: { label: string; checked: b
 
 export function EmptyState({ icon, title, detail }: { icon: ReactNode; title: string; detail?: string }) {
   return <div className="empty-state"><span>{icon}</span><h3>{title}</h3>{detail && <p>{detail}</p>}</div>
+}
+
+export function CollapsiblePanel({
+  icon,
+  title,
+  detail,
+  action,
+  defaultOpen = false,
+  className = '',
+  children,
+}: {
+  icon?: ReactNode
+  title: string
+  detail?: string
+  action?: ReactNode
+  defaultOpen?: boolean
+  className?: string
+  children: ReactNode
+}) {
+  const [open, setOpen] = useState(defaultOpen)
+  return (
+    <Panel className={'stack ' + className}>
+      <PanelTitle
+        icon={icon}
+        title={title}
+        detail={detail}
+        action={
+          <div className="batch-header-actions">
+            {action}
+            <Button
+              variant="quiet"
+              className="batch-card-toggle"
+              aria-expanded={open}
+              onClick={() => setOpen((value) => !value)}
+              title={open ? 'Thu gọn mục ' + title : 'Xổ ra mục ' + title}
+            >
+              {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+              {open ? 'Thu gọn' : 'Xổ ra'}
+            </Button>
+          </div>
+        }
+      />
+      {open && children}
+    </Panel>
+  )
 }

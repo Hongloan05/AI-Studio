@@ -44,12 +44,48 @@ export class VideoRenderer {
   private browserPromise?: Promise<HeadlessBrowser>
   private browserUsers = 0
   private browserIdleTimer?: NodeJS.Timeout
+  private chromeLock: Promise<void> = Promise.resolve()
   private readonly projectDirectory: string
   private readonly production: boolean
 
   constructor(projectDirectory: string, production = false) {
     this.projectDirectory = projectDirectory
     this.production = production
+  }
+
+  private withChromeTurn<T>(signal: AbortSignal, work: (browser: HeadlessBrowser) => Promise<T>): Promise<T> {
+    const turn = this.chromeLock.catch(() => undefined).then(async () => {
+      if (signal.aborted) return undefined as T
+      const browser = await this.acquireBrowser()
+      let broken = false
+      try {
+        return await work(browser)
+      } catch (error) {
+        broken = true
+        throw error
+      } finally {
+        this.releaseBrowser(broken)
+      }
+    })
+    this.chromeLock = turn.then(() => undefined, () => undefined)
+    return new Promise<T>((resolve, reject) => {
+      if (signal.aborted) {
+        reject(signal.reason)
+        return
+      }
+      const onAbort = () => reject(signal.reason)
+      signal.addEventListener('abort', onAbort, { once: true })
+      turn.then(
+        (value) => {
+          signal.removeEventListener('abort', onAbort)
+          resolve(value)
+        },
+        (error) => {
+          signal.removeEventListener('abort', onAbort)
+          reject(error)
+        },
+      )
+    })
   }
 
   private async acquireBrowser(): Promise<HeadlessBrowser> {
@@ -139,54 +175,49 @@ export class VideoRenderer {
     const { cancel, cancelSignal } = makeCancelSignal()
 
     let scratch: string | undefined
-    let brokenBrowser = false
-    let acquired = false
     try {
-      const [serveUrl, browser] = await Promise.all([
-        this.getBundle(),
-        this.acquireBrowser().then(instance => {
-          acquired = true
-          return instance
-        }),
-      ])
-      signal.throwIfAborted()
-      signal.addEventListener('abort', cancel, { once: true })
       if (shouldRenderSparseVideo(video) && await canStoreFrameSequence(tmpdir(), composition)) {
         scratch = await mkdtemp(path.join(tmpdir(), 'kanji-quiz-'))
         const silentVideo = expectsAudio ? path.join(scratch, 'silent.mp4') : outputLocation
-        // Audio is mixed once from the original timeline. Unmount its browser
-        // elements during capture, including uploaded music and repeated ticks.
         const visualProps = expectsAudio ? {
           config: { ...video.config, theme: { ...video.config.theme, backgroundMusic: '', correctSound: '', countdownSound: '' } },
           scenes: video.scenes.map(scene => ({ ...scene, questionAudio: undefined, answerAudio: undefined })),
         } : inputProps
         const renderProgress = (progress: number) => onProgress(progress * (expectsAudio ? 0.95 : 1))
-        const usedFast = shouldRenderFastVideo(video) && await renderFastVideo({
-          serveUrl, inputProps: visualProps, composition: { ...composition, props: visualProps },
-          browser, signal, outputLocation: silentVideo, temporaryDirectory: scratch, onProgress: renderProgress,
-        })
-        if (!usedFast) {
-          await renderSparseVideo({
+        await this.withChromeTurn(signal, async (browser) => {
+          const serveUrl = await this.getBundle()
+          signal.throwIfAborted()
+          const usedFast = shouldRenderFastVideo(video) && await renderFastVideo({
             serveUrl, inputProps: visualProps, composition: { ...composition, props: visualProps },
-            browser, signal, outputLocation: silentVideo, temporaryDirectory: scratch, onProgress: renderProgress,
+            browser, signal, outputLocation: silentVideo, temporaryDirectory: scratch!, onProgress: renderProgress,
           })
-        }
+          if (!usedFast) {
+            await renderSparseVideo({
+              serveUrl, inputProps: visualProps, composition: { ...composition, props: visualProps },
+              browser, signal, outputLocation: silentVideo, temporaryDirectory: scratch!, onProgress: renderProgress,
+            })
+          }
+        })
         if (expectsAudio) {
           await muxVideoAudio(silentVideo, video, outputLocation, signal, progress => onProgress(0.95 + 0.05 * progress))
         }
       } else {
-        await renderMedia({ serveUrl, inputProps, composition, puppeteerInstance: browser, outputLocation,
-          codec: 'h264', audioCodec: 'aac', pixelFormat: 'yuv420p', x264Preset: 'superfast',
-          concurrency: Math.min(4, Math.max(2, availableParallelism())),
-          cancelSignal, onProgress: ({ progress }) => onProgress(progress), logLevel: 'warn', overwrite: false })
+        await this.withChromeTurn(signal, async (browser) => {
+          const serveUrl = await this.getBundle()
+          signal.throwIfAborted()
+          signal.addEventListener('abort', cancel, { once: true })
+          try {
+            await renderMedia({ serveUrl, inputProps, composition, puppeteerInstance: browser, outputLocation,
+              codec: 'h264', audioCodec: 'aac', pixelFormat: 'yuv420p', x264Preset: 'superfast',
+              concurrency: Math.min(4, Math.max(2, availableParallelism())),
+              cancelSignal, onProgress: ({ progress }) => onProgress(progress), logLevel: 'warn', overwrite: false })
+          } finally {
+            signal.removeEventListener('abort', cancel)
+          }
+        })
       }
       signal.throwIfAborted()
-    } catch (error) {
-      brokenBrowser = true
-      throw error
     } finally {
-      signal.removeEventListener('abort', cancel)
-      if (acquired) this.releaseBrowser(brokenBrowser)
       if (scratch) await rm(scratch, { recursive: true, force: true, maxRetries: 3 })
     }
 

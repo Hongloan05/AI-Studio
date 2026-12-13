@@ -204,3 +204,64 @@ test('per-video prompts preserve unequal slices across prepareVideo and Gemini v
   assert.deepEqual(aiGroups.config.videoQuestionCounts, [1, 2])
   assert.deepEqual(aiGroups.questions.map(q => q.word.kanji), ['森', '島', '自然'])
 })
+
+test('automatic saved-key text model cache avoids re-probing failed models across consecutive calls', async (context) => {
+  if (process.platform !== 'win32') return
+  await settingsModule.saveSettings({textModel: '', apiKey: 'test-cache-key-unique-01'})
+  context.after(async () => {
+    await settingsModule.removeKey()
+  })
+
+  const calls: string[] = []
+  context.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+    const request = new Request(input, init)
+    if (request.method === 'GET') {
+      calls.push('GET:/models')
+      return Response.json({models: [
+        {name: 'models/gemini-4-hydrogen', supportedGenerationMethods: ['generateContent']},
+        {name: 'models/gemini-3.5-flash-lite', supportedGenerationMethods: ['generateContent']},
+      ]})
+    }
+    const body = await request.json()
+    calls.push(`POST:${body.model}`)
+    if (body.model === 'gemini-4-hydrogen') {
+      return Response.json({error: {code: 429, status: 'RESOURCE_EXHAUSTED', message: 'Quota exceeded'}}, {status: 429})
+    }
+    if (body.input.startsWith('[')) {
+      return Response.json({
+        id: 'vocab',
+        status: 'completed',
+        steps: [{type: 'model_output', content: [{type: 'text', text: JSON.stringify({
+          items: [{kanji: '桜', reading: 'さくら', meaning: 'Hoa anh đào', alternateReadings: [], uncertain: false}],
+        })}]}],
+      })
+    }
+    return Response.json({
+      id: 'prompt',
+      status: 'completed',
+      steps: [{type: 'model_output', content: [{type: 'text', text: JSON.stringify({videoGroups: [['桜']]} )}]}],
+    })
+  })
+
+  const analyzed = await pipeline.analyzePrompt('tạo 1 video từ chữ mới桜')
+  assert.equal(analyzed.questions[0].word.kanji, '桜')
+  // First step gets catalog + fails gemini-4-hydrogen -> succeeds on gemini-3.5-flash-lite;
+  // Second step (unknown vocabulary) reuses BOTH cached catalog AND gemini-3.5-flash-lite directly!
+  assert.deepEqual(calls, [
+    'GET:/models',
+    'POST:gemini-4-hydrogen',
+    'POST:gemini-3.5-flash-lite',
+    'POST:gemini-3.5-flash-lite',
+  ])
+})
+
+test('timing trims dead silence after answer voice using questionGapSeconds', () => {
+  // 15s max question, 5s countdown, 1.2s question voice, 0.35s sfx delay, 1.2s answer voice, 0.5s post-answer gap:
+  // countdownStart = 36, revealFrame = 186, end = 186 + 11 + 36 + 15 = 248 frames (8.27s instead of 15s)
+  const tightened = timing(15, 5, 30, 1.2, 1.2, '森', 0.35, 0.5)
+  assert.deepEqual(tightened, {
+    durationFrames: 248,
+    countdownStartFrame: 36,
+    revealFrame: 186,
+  })
+})

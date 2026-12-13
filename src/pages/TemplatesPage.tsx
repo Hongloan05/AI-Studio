@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { AudioLines, Clapperboard, Image, Layers3, Palette, Save, Sparkles, Trash2 } from 'lucide-react'
+import { AudioLines, Clapperboard, Image, Layers3, Move, Palette, Save, Sparkles, Trash2 } from 'lucide-react'
 import { defaultCountdownSound, defaultCorrectSound, defaultTheme } from '../../shared/contracts'
 import type { LogoPosition, Settings, StrokeCharacter, Template, Theme, VideoProps } from '../../shared/contracts'
 import { Button, Field, Message, NumberField, PageTitle, Panel, PanelTitle, Toggle } from '../components/Controls'
+import { LogoPositionPad, LogoPreviewOverlay, type LogoPlacementChange } from '../components/LogoDragEditor'
 import { PreviewPlayer } from '../components/PreviewPlayer'
 import { PreviewPoster } from '../components/PreviewPoster'
 import { api, getError } from '../services/api'
@@ -64,7 +65,12 @@ export function TemplatesPage() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [strokeError, setStrokeError] = useState('')
+  const [dragOnPreview, setDragOnPreview] = useState(false)
   const logoCutTimerRef = useRef<number | undefined>(undefined)
+
+  function updateLogoPlacement(patch: LogoPlacementChange) {
+    setTheme((previous) => ({ ...previous, ...patch }))
+  }
 
   useEffect(() => {
     let active = true
@@ -178,7 +184,7 @@ export function TemplatesPage() {
 
   const fps = 30
   const questionText = settings?.questionText ?? 'これはなんですか？'
-  const optionCount = settings?.optionsCount ?? 3
+  const optionCount = settings?.optionsCount ?? 4
   const preview: VideoProps = {
     config: {
       videoCount: 1, words: ['自然'], secondsPerQuestion: 10, countdownSeconds: 5,
@@ -279,6 +285,7 @@ export function TemplatesPage() {
                 <small className="muted">Ảnh có nền trơn/viền trắng sẽ tự động được tách nền thành PNG trong suốt trước khi ghép vào video.</small>
               </div>
             </div>}
+            <LogoPositionPad theme={theme} questionText={questionText} onChange={updateLogoPlacement} />
             <div className="field-grid">
               <Toggle label="Tự động xóa nền logo" checked={theme.logoRemoveBg} onChange={(checked) => {
                 const next = { ...theme, logoRemoveBg: checked }
@@ -355,9 +362,29 @@ export function TemplatesPage() {
         </Panel>
       </div>
       <Panel className="preview-panel">
-        <PanelTitle icon={<Clapperboard />} title="Live preview" action={<span className="preview-tag">{strokes ? 'Remotion Player' : 'Mẫu bố cục'}</span>} />
+        <PanelTitle
+          icon={<Clapperboard />}
+          title="Live preview"
+          action={
+            <div className="preview-actions">
+              {theme.logoImage && (
+                <Button
+                  variant={dragOnPreview ? 'primary' : 'quiet'}
+                  onClick={() => setDragOnPreview((previous) => !previous)}
+                  title={dragOnPreview ? 'Tắt chế độ đặt nhanh để bấm điều khiển video' : 'Kéo hoặc bấm trực tiếp lên khung preview để đặt vị trí logo'}
+                >
+                  <Move size={14} /> {dragOnPreview ? 'Xong vị trí' : 'Kéo logo'}
+                </Button>
+              )}
+              <span className="preview-tag">{strokes ? 'Remotion Player' : 'Mẫu bố cục'}</span>
+            </div>
+          }
+        />
         <div className="preview-stage">
-          {strokes ? <PreviewPlayer video={preview} /> : <PreviewPoster theme={theme} questionText={questionText} />}
+          <div className="preview-frame">
+            {strokes ? <PreviewPlayer video={preview} /> : <PreviewPoster theme={theme} questionText={questionText} />}
+            <LogoPreviewOverlay theme={theme} fullSurface={dragOnPreview} onChange={updateLogoPlacement} />
+          </div>
         </div>
         <Message tone="warning">{strokeError || (strokes?.some((character) => !character.paths.length) ? 'Thiếu nét KanjiVG cho mẫu xem trước.' : '')}</Message>
         <div className="preview-footer"><span>1080 × 1920 · 30 FPS</span><span className="icon-heading"><AudioLines size={14} /> Nhạc và hiệu ứng</span></div>

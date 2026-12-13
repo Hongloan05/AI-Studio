@@ -10,9 +10,10 @@ import {ApiError, dataDirectory, readJson, rootDirectory, writeAtomic, writeJson
 export const defaultSettings: Settings = {
   hasApiKey: false, textModel: '', ttsModel: '', voice: 'Kore',
   voiceInstruction: 'Read only the provided Japanese text. Speak naturally in standard Japanese with clear pronunciation, appropriate pitch accent, and a moderate pace suitable for Japanese language learners. Do not add explanations or additional words.',
-  questionText: 'これはなんですか？', secondsPerQuestion: 10, countdownSeconds: 5, optionsCount: 3,
+  questionText: 'これはなんですか？', secondsPerQuestion: 10, countdownSeconds: 5, optionsCount: 4,
+  questionGapSeconds: 0.5,
   resolution: {width: 1080, height: 1920}, fps: 30, voiceEnabled: true, answerVoice: true,
-  answerSuffix: false, answerRepeat: 1, audioCacheEnabled: true, strokeAnimation: false,
+  answerSuffix: false, answerRepeat: 1, answerRepeatGapSeconds: 0.5, audioCacheEnabled: true, strokeAnimation: false,
   renderConcurrency: 1, outputDirectory: 'output', theme: defaultTheme,
 }
 export const settingsPatchSchema = settingsSchema.omit({hasApiKey: true}).partial().extend({
