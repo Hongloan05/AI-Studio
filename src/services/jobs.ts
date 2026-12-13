@@ -100,4 +100,37 @@ export function groupQueueItems(jobs: RenderJob[]): QueueGroup[] {
   return groups
 }
 
+export type QueueBucket = 'running' | 'completed' | 'paused'
+
+export function partitionQueueGroups(groups: readonly QueueGroup[]): Record<QueueBucket, QueueGroup[]> {
+  const result: Record<QueueBucket, QueueGroup[]> = { running: [], completed: [], paused: [] }
+  for (const group of groups) {
+    if (group.kind === 'batch') {
+      if (group.status === 'active') result.running.push(group)
+      else if (group.status === 'completed') result.completed.push(group)
+      else result.paused.push(group)
+      continue
+    }
+    if (isJobActive(group.job.status)) result.running.push(group)
+    else if (group.job.status === 'completed') result.completed.push(group)
+    else result.paused.push(group)
+  }
+  return result
+}
+
+export function paginateItems<T>(items: readonly T[], page: number, pageSize: number) {
+  const safeSize = Math.max(1, pageSize)
+  const totalPages = Math.max(1, Math.ceil(items.length / safeSize))
+  const currentPage = Math.max(1, Math.min(page, totalPages))
+  const start = (currentPage - 1) * safeSize
+  return {
+    items: items.slice(start, start + safeSize),
+    currentPage,
+    totalPages,
+    startIndex: items.length ? start + 1 : 0,
+    endIndex: Math.min(items.length, start + safeSize),
+    totalItems: items.length,
+  }
+}
+
 

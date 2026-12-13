@@ -8,7 +8,7 @@ import { analysisSchema, defaultTheme } from '../shared/contracts.ts'
 import type { VideoProps } from '../shared/contracts.ts'
 import { RenderQueue } from '../server/render/render-queue.ts'
 import { createZipArchive } from '../server/render/zip.ts'
-import { groupQueueItems } from '../src/services/jobs.ts'
+import { groupQueueItems, paginateItems, partitionQueueGroups } from '../src/services/jobs.ts'
 import type { RenderJob } from '../src/services/jobs.ts'
 
 test('createZipArchive creates a valid Windows-extractable ZIP preserving exact bytes', async () => {
@@ -170,4 +170,24 @@ test('groupQueueItems groups multi-video batches into one package card in videoI
     assert.equal(doneGroups[0].progress, 100)
     assert.equal(doneGroups[0].archiveFileName, 'Kanji_001.zip')
   }
+
+  const buckets = partitionQueueGroups([
+    ...activeGroups,
+    ...doneGroups,
+    mkJob({ id: 'p1', status: 'failed', progress: 0 }),
+  ].map(entry => ('kind' in entry ? entry : { kind: 'single' as const, job: entry })))
+  assert.equal(buckets.running.length, 1)
+  assert.equal(buckets.completed.length, 2)
+  assert.equal(buckets.paused.length, 1)
+
+  const page2 = paginateItems([1, 2, 3, 4, 5, 6, 7], 2, 5)
+  assert.deepEqual(page2.items, [6, 7])
+  assert.equal(page2.currentPage, 2)
+  assert.equal(page2.totalPages, 2)
+  assert.equal(page2.startIndex, 6)
+  assert.equal(page2.endIndex, 7)
+
+  const clamped = paginateItems([1, 2], 5, 5)
+  assert.equal(clamped.currentPage, 1)
+  assert.deepEqual(clamped.items, [1, 2])
 })

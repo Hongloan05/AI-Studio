@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowDownLeft, ArrowRight, Clapperboard, Download, Film, ScanLine, Sparkles, WandSparkles } from 'lucide-react'
+import { ArrowDownLeft, ArrowRight, Clapperboard, Download, Film, ScanLine, Sparkles, WandSparkles, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { Analysis, QuizQuestion, VideoProps } from '../../shared/contracts'
 import { Button, Field, Message, NumberField, PageTitle, Panel, PanelTitle, Toggle } from '../components/Controls'
@@ -16,7 +16,7 @@ const examples = [
 ]
 
 export function StudioPage() {
-  const [prompt, setPrompt] = useState(examples[0].prompt)
+  const [prompt, setPrompt] = useState('')
   const [analysis, setAnalysis] = useState<Analysis>()
   const [preview, setPreview] = useState<VideoProps[]>([])
   const [previewIndex, setPreviewIndex] = useState(0)
@@ -132,11 +132,18 @@ export function StudioPage() {
         <Panel>
           <PanelTitle icon={<Sparkles />} title="Mô tả video" detail="Nhập danh sách từ và yêu cầu bằng tiếng Việt hoặc tiếng Anh." />
           <form onSubmit={(event) => { event.preventDefault(); void run('render') }}>
-            <textarea aria-label="Prompt tạo video" className="prompt" value={prompt} maxLength={12000}
+            <textarea aria-label="Prompt tạo video" className="prompt" value={prompt} maxLength={12000} spellCheck={false}
               onChange={(event) => changePrompt(event.target.value)} disabled={!!busy}
               placeholder="Tạo video mỗi câu 10s từ 森, 島, 自然…" />
             <div className="composer-footer">
-              <small>{prompt.length} / 12000</small>
+              <div className="button-row" style={{ alignItems: 'center' }}>
+                <small>{prompt.length} / 12000</small>
+                {!!prompt && (
+                  <Button variant="quiet" disabled={!!busy} onClick={() => changePrompt('')} title="Xóa toàn bộ nội dung đang nhập">
+                    <X size={14} /> Xóa
+                  </Button>
+                )}
+              </div>
               <div className="button-row">
                 <Button onClick={() => void run('analyze')} busy={busy === 'analyze'} disabled={!!busy || !prompt.trim()}><ScanLine size={16} /> Analyze Prompt</Button>
                 <Button type="submit" variant="primary" busy={busy === 'render'} disabled={!!busy || !prompt.trim()}><Sparkles size={16} /> Generate Video</Button>
