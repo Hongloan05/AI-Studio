@@ -40,6 +40,9 @@ interface FastRenderOptions {
 
 export function shouldRenderFastVideo(video: VideoProps) {
   if (!video.scenes.length || video.config.fps < 12 || !shouldRenderSparseVideo(video)) return false
+  if ((video.config.theme as {elements?: {countdown?: {visible?: boolean}}} | undefined)?.elements?.countdown?.visible === false) {
+    return false
+  }
   return video.scenes.every((scene) =>
     (!video.config.strokeAnimation || scene.strokes.every((stroke) => stroke.paths.length === 0))
     && scene.revealFrame > scene.countdownStartFrame,
@@ -282,6 +285,7 @@ self.onmessage = async ({ data }) => {
       const radius = 43 * scale;
       const lineW = 6 * scale;
       const fontFamily = theme.fontFamily === 'Noto Sans JP' ? '"Kanji Studio Noto Sans JP"' : theme.fontFamily;
+      const cdAccent = (theme.elements && theme.elements.countdown && theme.elements.countdown.color) || theme.primaryColor;
       const textFont = layout.fontWeight + ' ' + layout.fontSize + 'px ' + fontFamily + ', "Kanji Studio Noto Sans JP", "Noto Sans JP", sans-serif';
 
       for (const frame of task.frames) {
@@ -293,13 +297,13 @@ self.onmessage = async ({ data }) => {
 
         if (theme.countdownStyle !== 'ring' && bar) {
           fillRoundedRect(ctx, bar.x, bar.y, bar.width, bar.height, bar.radius);
-          ctx.fillStyle = hexRgba(theme.primaryColor, 0x22 / 255);
+          ctx.fillStyle = hexRgba(cdAccent, 0x22 / 255);
           ctx.fill();
           if (progress > 0) {
             ctx.save();
             fillRoundedRect(ctx, bar.x, bar.y, bar.width, bar.height, bar.radius);
             ctx.clip();
-            ctx.fillStyle = theme.primaryColor;
+            ctx.fillStyle = cdAccent;
             ctx.fillRect(bar.x, bar.y, bar.width * progress, bar.height);
             ctx.restore();
           }
@@ -307,19 +311,19 @@ self.onmessage = async ({ data }) => {
         if (theme.countdownStyle !== 'bar') {
           ctx.lineWidth = lineW;
           ctx.lineCap = 'butt';
-          ctx.strokeStyle = hexRgba(theme.primaryColor, 0.16);
+          ctx.strokeStyle = hexRgba(cdAccent, 0.16);
           ctx.beginPath();
           ctx.arc(rcx, rcy, radius, 0, Math.PI * 2);
           ctx.stroke();
           if (progress > 0) {
             ctx.lineCap = 'round';
-            ctx.strokeStyle = theme.primaryColor;
+            ctx.strokeStyle = cdAccent;
             ctx.beginPath();
             ctx.arc(rcx, rcy, radius, -Math.PI / 2, -Math.PI / 2 + progress * Math.PI * 2);
             ctx.stroke();
           }
         }
-        ctx.fillStyle = theme.primaryColor;
+        ctx.fillStyle = cdAccent;
         ctx.font = textFont;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';

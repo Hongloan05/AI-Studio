@@ -104,6 +104,19 @@ test('concat manifest preserves exact frame durations and fast mode enables stat
       },
     },
   }), true)
+  assert.equal(shouldRenderFastVideo({
+    ...video,
+    config: {
+      ...video.config,
+      theme: {
+        ...video.config.theme,
+        elements: {
+          ...video.config.theme.elements,
+          countdown: { x: 0, y: 0, scale: 100, visible: false },
+        },
+      },
+    },
+  }), false)
 })
 
 function pngChunk(type: string, data: Buffer) {

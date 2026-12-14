@@ -14,12 +14,59 @@ export const logoPositionSchema = z.enum([
 ])
 export type LogoPosition = z.infer<typeof logoPositionSchema>
 
+export const elementAlignSchema = z.enum(['left', 'center', 'right'])
+export type ElementAlign = z.infer<typeof elementAlignSchema>
+
+export const elementLayoutSchema = z.object({
+  x: z.number().min(-60).max(60).default(0),
+  y: z.number().min(-60).max(60).default(0),
+  scale: z.number().min(40).max(220).default(100),
+  width: z.number().min(30).max(100).optional(),
+  visible: z.boolean().default(true),
+  color: color.optional(),
+  align: elementAlignSchema.optional(),
+})
+export type ElementLayout = z.infer<typeof elementLayoutSchema>
+
+export const defaultElementLayout: ElementLayout = {
+  x: 0,
+  y: 0,
+  scale: 100,
+  visible: true,
+}
+
+export const templateElementKeys = ['header', 'question', 'countdown', 'kanji', 'options', 'footer'] as const
+export type TemplateElementKey = typeof templateElementKeys[number]
+export type CanvasElementKey = TemplateElementKey | 'logo'
+
+export const defaultTemplateElements = {
+  header: { ...defaultElementLayout },
+  question: { ...defaultElementLayout },
+  countdown: { ...defaultElementLayout },
+  kanji: { ...defaultElementLayout },
+  options: { ...defaultElementLayout },
+  footer: { ...defaultElementLayout },
+}
+
+export const templateElementsSchema = z.object({
+  header: elementLayoutSchema.default(defaultElementLayout),
+  question: elementLayoutSchema.default(defaultElementLayout),
+  countdown: elementLayoutSchema.default(defaultElementLayout),
+  kanji: elementLayoutSchema.default(defaultElementLayout),
+  options: elementLayoutSchema.default(defaultElementLayout),
+  footer: elementLayoutSchema.default(defaultElementLayout),
+}).default(defaultTemplateElements)
+export type TemplateElements = z.infer<typeof templateElementsSchema>
+
 export const themeSchema = z.object({
   backgroundColor: color, primaryColor: color, correctColor: color, textColor: color,
   strokeColor: color, strokeWidth: z.number().min(1).max(12),
   fontFamily: z.string().min(1).max(100), fontSize: z.number().min(50).max(180),
   countdownStyle: z.enum(['bar', 'ring', 'both']), layout: z.enum(['classic', 'compact']).default('classic'),
   showMeaning: z.boolean(), watermark: z.string().max(120),
+  headerText: z.string().max(80).default('JAPANESE KANJI QUIZ'),
+  showQuestionCounter: z.boolean().default(true),
+  questionTextOverride: z.string().max(200).default(''),
   backgroundImage: assetUrlSchema, backgroundMusic: soundAssetUrlSchema, countdownSound: soundAssetUrlSchema,
   correctSound: soundAssetUrlSchema, musicVolume: volume, questionVolume: volume,
   answerVolume: volume, effectVolume: volume,
@@ -33,6 +80,7 @@ export const themeSchema = z.object({
   logoY: z.number().min(0).max(100).default(0),
   logoSize: z.number().min(4).max(40).default(14),
   logoOpacity: z.number().min(0.1).max(1).default(1),
+  elements: templateElementsSchema,
 })
 export type Theme = z.infer<typeof themeSchema>
 
@@ -40,10 +88,12 @@ export const defaultTheme: Theme = {
   backgroundColor: '#f1eafe', primaryColor: '#703bd4', correctColor: '#166534', textColor: '#292235',
   strokeColor: '#473177', strokeWidth: 3.5, fontFamily: 'Noto Sans JP', fontSize: 100,
   countdownStyle: 'both', layout: 'classic', showMeaning: false, watermark: 'Kanji AI Studio',
+  headerText: 'JAPANESE KANJI QUIZ', showQuestionCounter: true, questionTextOverride: '',
   backgroundImage: '', backgroundMusic: '', countdownSound: defaultCountdownSound, correctSound: defaultCorrectSound,
   musicVolume: 0.15, questionVolume: 1, answerVolume: 1, effectVolume: 0.4,
   logoImage: '', logoSourceImage: '', logoRemoveBg: true, logoBgTolerance: 32, logoRemoveInnerBg: false,
   logoPosition: 'top-right', logoX: 100, logoY: 0, logoSize: 14, logoOpacity: 1,
+  elements: defaultTemplateElements,
 }
 const dimension = z.number().int().min(240).max(2160).multipleOf(2)
 const resolution = z.object({width: dimension, height: dimension})

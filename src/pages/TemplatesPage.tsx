@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { AudioLines, Clapperboard, Image, Layers3, Move, Palette, Save, Sparkles, Trash2 } from 'lucide-react'
-import { defaultCountdownSound, defaultCorrectSound, defaultTheme } from '../../shared/contracts'
-import type { LogoPosition, Settings, StrokeCharacter, Template, Theme, VideoProps } from '../../shared/contracts'
+import { AudioLines, Clapperboard, Image, Layers3, Move, Palette, Play, Save, Sparkles, Trash2 } from 'lucide-react'
+import { defaultCountdownSound, defaultCorrectSound, defaultElementLayout, defaultTheme } from '../../shared/contracts'
+import type { CanvasElementKey, ElementLayout, LogoPosition, Settings, StrokeCharacter, Template, TemplateElementKey, Theme, VideoProps } from '../../shared/contracts'
+import { resetAllElements, resolveElements } from '../../shared/template-layout'
 import { Button, Field, Message, NumberField, PageTitle, Panel, PanelTitle, Toggle } from '../components/Controls'
-import { LogoPositionPad, LogoPreviewOverlay, type LogoPlacementChange } from '../components/LogoDragEditor'
+import { LogoPositionPad, type LogoPlacementChange } from '../components/LogoDragEditor'
 import { PreviewPlayer } from '../components/PreviewPlayer'
 import { PreviewPoster } from '../components/PreviewPoster'
+import { TemplateCanvasOverlay } from '../components/TemplateCanvasOverlay'
+import { TemplateElementInspector } from '../components/TemplateElementInspector'
 import { api, getError } from '../services/api'
 import { processLogoImage } from '../services/logo-cutout'
 
@@ -65,11 +68,51 @@ export function TemplatesPage() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [strokeError, setStrokeError] = useState('')
-  const [dragOnPreview, setDragOnPreview] = useState(false)
+  const [canvasEdit, setCanvasEdit] = useState(true)
+  const [selectedElement, setSelectedElement] = useState<CanvasElementKey>('kanji')
+  const previewFrameRef = useRef<HTMLDivElement | null>(null)
   const logoCutTimerRef = useRef<number | undefined>(undefined)
+
+  function normalizeTheme(raw?: Partial<Theme>): Theme {
+    return {
+      ...defaultTheme,
+      ...raw,
+      elements: resolveElements(raw),
+    }
+  }
 
   function updateLogoPlacement(patch: LogoPlacementChange) {
     setTheme((previous) => ({ ...previous, ...patch }))
+    setNotice('')
+  }
+
+  function updateElement(key: TemplateElementKey, patch: Partial<ElementLayout>) {
+    setTheme((previous) => {
+      const resolved = resolveElements(previous)
+      return {
+        ...previous,
+        elements: {
+          ...resolved,
+          [key]: { ...resolved[key], ...patch },
+        },
+      }
+    })
+    setNotice('')
+  }
+
+  function resetElement(key: TemplateElementKey) {
+    updateElement(key, { ...defaultElementLayout, width: undefined, color: undefined, align: undefined })
+  }
+
+  function resetAllCanvasElements() {
+    setTheme((previous) => ({
+      ...previous,
+      headerText: defaultTheme.headerText,
+      showQuestionCounter: defaultTheme.showQuestionCounter,
+      questionTextOverride: defaultTheme.questionTextOverride,
+      elements: resetAllElements(),
+    }))
+    setNotice('')
   }
 
   useEffect(() => {
@@ -78,7 +121,7 @@ export function TemplatesPage() {
       if (!active) return
       setTemplates(entries)
       setSettings(configuration)
-      setTheme(configuration.theme)
+      setTheme(normalizeTheme(configuration.theme))
       setStrokeAnimation(configuration.strokeAnimation)
     }, (error: unknown) => {
       if (active) setError(getError(error))
@@ -170,14 +213,14 @@ export function TemplatesPage() {
     setNotice('')
     if (id === 'active') {
       setName('')
-      setTheme(settings?.theme ?? defaultTheme)
+      setTheme(normalizeTheme(settings?.theme))
       setStrokeAnimation(settings?.strokeAnimation ?? false)
       return
     }
     const item = [...presets, ...templates].find((template) => template.id === id)
     if (item) {
       setName(item.name)
-      setTheme(item.theme)
+      setTheme(normalizeTheme(item.theme))
       setStrokeAnimation(item.strokeAnimation ?? settings?.strokeAnimation ?? false)
     }
   }
@@ -367,27 +410,49 @@ export function TemplatesPage() {
           title="Live preview"
           action={
             <div className="preview-actions">
-              {theme.logoImage && (
-                <Button
-                  variant={dragOnPreview ? 'primary' : 'quiet'}
-                  onClick={() => setDragOnPreview((previous) => !previous)}
-                  title={dragOnPreview ? 'Tắt chế độ đặt nhanh để bấm điều khiển video' : 'Kéo hoặc bấm trực tiếp lên khung preview để đặt vị trí logo'}
-                >
-                  <Move size={14} /> {dragOnPreview ? 'Xong vị trí' : 'Kéo logo'}
-                </Button>
-              )}
+              <Button
+                variant={canvasEdit ? 'primary' : 'quiet'}
+                onClick={() => setCanvasEdit((previous) => !previous)}
+                title={canvasEdit ? 'Chuyển sang chế độ phát video để bấm Play / tua thời gian' : 'Bật chế độ bấm kéo để di chuyển và sửa từng thành phần'}
+              >
+                {canvasEdit ? <><Play size={14} /> Phát thử video</> : <><Move size={14} /> Chỉnh bố cục</>}
+              </Button>
               <span className="preview-tag">{strokes ? 'Remotion Player' : 'Mẫu bố cục'}</span>
             </div>
           }
         />
         <div className="preview-stage">
-          <div className="preview-frame">
+          <div className="preview-frame" ref={previewFrameRef}>
             {strokes ? <PreviewPlayer video={preview} /> : <PreviewPoster theme={theme} questionText={questionText} />}
-            <LogoPreviewOverlay theme={theme} fullSurface={dragOnPreview} onChange={updateLogoPlacement} />
+            <TemplateCanvasOverlay
+              frameRef={previewFrameRef}
+              theme={theme}
+              selected={selectedElement}
+              editEnabled={canvasEdit}
+              onSelect={setSelectedElement}
+              onChangeElement={updateElement}
+              onChangeLogo={updateLogoPlacement}
+            />
           </div>
         </div>
         <Message tone="warning">{strokeError || (strokes?.some((character) => !character.paths.length) ? 'Thiếu nét KanjiVG cho mẫu xem trước.' : '')}</Message>
         <div className="preview-footer"><span>1080 × 1920 · 30 FPS</span><span className="icon-heading"><AudioLines size={14} /> Nhạc và hiệu ứng</span></div>
+        <TemplateElementInspector
+          theme={theme}
+          questionText={questionText}
+          strokeAnimation={strokeAnimation}
+          selected={selectedElement}
+          onSelect={(key) => {
+            setSelectedElement(key)
+            if (!canvasEdit) setCanvasEdit(true)
+          }}
+          onUpdateTheme={update}
+          onUpdateElement={updateElement}
+          onUpdateLogo={updateLogoPlacement}
+          onResetElement={resetElement}
+          onResetAllElements={resetAllCanvasElements}
+          onToggleStrokeAnimation={setStrokeAnimation}
+        />
       </Panel>
     </div>
   </>

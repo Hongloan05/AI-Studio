@@ -7,6 +7,13 @@ import {
   logoSizeFromCornerDrag,
   removeLogoBackgroundRgba,
 } from '../shared/logo-bg.ts'
+import {
+  elementOffsetFromDrag,
+  elementScaleFromCornerDrag,
+  rectsOverlap,
+  resetAllElements,
+  resolveElements,
+} from '../shared/template-layout.ts'
 
 function fillRect(buf: Uint8ClampedArray, w: number, x0: number, y0: number, x1: number, y1: number, rgba: [number, number, number, number]) {
   for (let y = y0; y <= y1; y++) {
@@ -61,7 +68,7 @@ test('removeLogoBackgroundRgba preserves already transparent logos', () => {
 
 test('themeSchema fills default logo settings for older saved themes', () => {
   const legacyTheme = Object.fromEntries(
-    Object.entries(defaultTheme).filter(([key]) => !key.startsWith('logo')),
+    Object.entries(defaultTheme).filter(([key]) => !key.startsWith('logo') && key !== 'elements' && key !== 'headerText' && key !== 'showQuestionCounter' && key !== 'questionTextOverride'),
   )
   const parsed = themeSchema.parse(legacyTheme)
   assert.equal(parsed.logoImage, '')
@@ -70,6 +77,17 @@ test('themeSchema fills default logo settings for older saved themes', () => {
   assert.equal(parsed.logoX, 100)
   assert.equal(parsed.logoY, 0)
   assert.equal(parsed.logoSize, 14)
+  assert.equal(parsed.headerText, 'JAPANESE KANJI QUIZ')
+  assert.equal(parsed.showQuestionCounter, true)
+  assert.equal(parsed.questionTextOverride, '')
+  assert.deepEqual(parsed.elements.kanji, { x: 0, y: 0, scale: 100, visible: true })
+
+  const partial = themeSchema.parse({
+    ...legacyTheme,
+    elements: { kanji: { y: -12.5, scale: 135 } },
+  })
+  assert.deepEqual(partial.elements.kanji, { x: 0, y: -12.5, scale: 135, visible: true })
+  assert.deepEqual(partial.elements.header, { x: 0, y: 0, scale: 100, visible: true })
 })
 
 test('logoCoordsFromDrag maps pointer positions accurately inside inset 3.5% safe frame', () => {
@@ -168,4 +186,63 @@ test('logoSizeFromCornerDrag grows when pulling inward corner outward from logo 
     }),
     36,
   )
+})
+
+test('elementOffsetFromDrag, elementScaleFromCornerDrag, and rectsOverlap behave accurately', () => {
+  // Dragging 10% right and -15% up on a 400x800 stage
+  const moved = elementOffsetFromDrag({
+    startX: 0,
+    startY: 0,
+    dxPx: 40,
+    dyPx: -120,
+    stageWidth: 400,
+    stageHeight: 800,
+  })
+  assert.deepEqual(moved, { x: 10, y: -15, snappedX: false, snappedY: false })
+
+  // Snaps cleanly to 0 when dragged close to center axis
+  const snapped = elementOffsetFromDrag({
+    startX: 5,
+    startY: -4,
+    dxPx: -18,
+    dyPx: 30,
+    stageWidth: 400,
+    stageHeight: 800,
+  })
+  assert.equal(snapped.x, 0)
+  assert.equal(snapped.y, 0)
+  assert.equal(snapped.snappedX, true)
+  assert.equal(snapped.snappedY, true)
+
+  // Clamping [-60, 60]
+  const clamped = elementOffsetFromDrag({
+    startX: 50,
+    startY: -50,
+    dxPx: 200,
+    dyPx: -200,
+    stageWidth: 400,
+    stageHeight: 800,
+  })
+  assert.equal(clamped.x, 60)
+  assert.equal(clamped.y, -60)
+
+  // Scale grows cleanly from corner drag and clamps [40, 220]
+  assert.equal(
+    elementScaleFromCornerDrag({ startScale: 100, dxPx: 50, dyPx: 10, boxWidth: 200, boxHeight: 100 }),
+    125,
+  )
+  assert.equal(
+    elementScaleFromCornerDrag({ startScale: 50, dxPx: -300, dyPx: 0, boxWidth: 200, boxHeight: 100 }),
+    40,
+  )
+  assert.equal(
+    elementScaleFromCornerDrag({ startScale: 190, dxPx: 200, dyPx: 0, boxWidth: 200, boxHeight: 100 }),
+    220,
+  )
+
+  assert.equal(rectsOverlap({ x: 10, y: 10, width: 100, height: 50 }, { x: 80, y: 40, width: 100, height: 50 }), true)
+  assert.equal(rectsOverlap({ x: 10, y: 10, width: 100, height: 50 }, { x: 120, y: 40, width: 100, height: 50 }), false)
+
+  const defaults = resetAllElements()
+  assert.deepEqual(resolveElements(undefined), defaults)
 })
