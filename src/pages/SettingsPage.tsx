@@ -2,11 +2,26 @@ import { useEffect, useState } from 'react'
 import { AudioLines, Download, Eye, EyeOff, FolderOpen, KeyRound, Link2, Monitor, RefreshCw, Save, Settings2, ShieldCheck, Trash2, Volume2 } from 'lucide-react'
 import type { ApiKeyHistoryItem, AudioEntry, KeyHealthStatus, Settings } from '../../shared/contracts'
 import { Button, CollapsiblePanel, Field, Message, NumberField, PageTitle, Panel, Toggle } from '../components/Controls'
-import { api, formatDuration, getError } from '../services/api'
+import { formatDuration, getError } from '../services/api'
+import { generateAudioEntry } from '../services/library-api'
+import {
+  activateGeminiHistoryKey,
+  checkAllGeminiHistoryKeys,
+  checkGeminiHistoryKey,
+  checkGeminiKey,
+  deleteGeminiHistoryKey,
+  fetchGeminiKeyHistory,
+  fetchGeminiModels,
+  fetchSettings,
+  removeGeminiKey,
+  revealGeminiKey,
+  saveSettings,
+  testGeminiConnection,
+} from '../services/settings-api'
+import type { GeminiModels } from '../services/settings-api'
+import { downloadDesktopExecutable } from '../services/system-api'
 
 const voices = ['Zephyr', 'Puck', 'Charon', 'Kore', 'Fenrir', 'Leda', 'Orus', 'Aoede', 'Callirrhoe', 'Autonoe', 'Enceladus', 'Iapetus', 'Umbriel', 'Algieba', 'Despina', 'Erinome', 'Algenib', 'Rasalgethi', 'Laomedeia', 'Achernar', 'Alnilam', 'Schedar', 'Gacrux', 'Pulcherrima', 'Achird', 'Zubenelgenubi', 'Vindemiatrix', 'Sadachbia', 'Sadaltager', 'Sulafat']
-type Models = { text: string[]; tts: string[]; recommended?: { text: string; tts: string } }
-type ConnectionTest = { ok: boolean; text: boolean; tts: boolean; textModel?: string; ttsModel?: string }
 type Action = 'models' | 'test' | 'save-key' | 'check-key' | 'remove' | 'save' | 'exe' | 'check-all-keys' | 'check-row-key' | 'use-key' | 'delete-key' | AudioEntry['kind']
 type Feedback = { action: Action | 'load'; tone: 'error' | 'success'; message: string }
 
@@ -33,7 +48,7 @@ export function SettingsPage() {
   const [keyHistory, setKeyHistory] = useState<ApiKeyHistoryItem[]>([])
   const [revealedKeys, setRevealedKeys] = useState<Record<string, string>>({})
   const [checkingKeyId, setCheckingKeyId] = useState('')
-  const [models, setModels] = useState<Models>({ text: [], tts: [] })
+  const [models, setModels] = useState<GeminiModels>({ text: [], tts: [] })
   const [testReading, setTestReading] = useState('しぜん')
   const [samples, setSamples] = useState<Partial<Record<AudioEntry['kind'], AudioEntry>>>({})
   const [busy, setBusy] = useState<Action>()
@@ -46,14 +61,14 @@ export function SettingsPage() {
   useEffect(() => {
     let active = true
     void Promise.all([
-      api<Settings>('/settings'),
-      api<ApiKeyHistoryItem[]>('/gemini/keys').catch(() => [] as ApiKeyHistoryItem[]),
+      fetchSettings(),
+      fetchGeminiKeyHistory().catch(() => [] as ApiKeyHistoryItem[]),
     ]).then(([value, keys]) => {
       if (!active) return
       setDraft(value)
       setKeyHistory(keys)
       if (value.hasApiKey) {
-        void api<Models>('/gemini/models').then((available) => {
+        void fetchGeminiModels().then((available) => {
           if (active) setModels(available)
         }, () => undefined)
       }
@@ -65,7 +80,7 @@ export function SettingsPage() {
 
   async function refreshKeyHistory() {
     try {
-      setKeyHistory(await api<ApiKeyHistoryItem[]>('/gemini/keys'))
+      setKeyHistory(await fetchGeminiKeyHistory())
     } catch {
       // Ignore secondary refresh error.
     }
@@ -107,7 +122,7 @@ export function SettingsPage() {
   async function saveKey() {
     if (!key || busy) return
     await submit('save-key', async () => {
-      const settings = await api<Settings>('/settings', 'POST', { apiKey: key })
+      const settings = await saveSettings({ apiKey: key })
       setDraft((current) => current && { ...current, hasApiKey: settings.hasApiKey })
       setApiKey('')
       setShowKey(false)
@@ -126,7 +141,7 @@ export function SettingsPage() {
       return
     }
     try {
-      const result = await api<{ id: string; key: string }>('/gemini/keys/' + encodeURIComponent(id) + '/reveal', 'POST')
+      const result = await revealGeminiKey(id)
       setRevealedKeys((previous) => ({ ...previous, [id]: result.key }))
     } catch (error) {
       setFeedback({ action: 'check-row-key', tone: 'error', message: getError(error) })
@@ -137,7 +152,7 @@ export function SettingsPage() {
     setCheckingKeyId(id)
     try {
       await submit('check-row-key', async () => {
-        const updated = await api<ApiKeyHistoryItem>('/gemini/keys/' + encodeURIComponent(id) + '/check', 'POST')
+        const updated = await checkGeminiHistoryKey(id)
         setKeyHistory((items) => items.map((item) => item.id === updated.id ? updated : item))
         return `${updated.masked}: ${keyStatusLabels[updated.status]}${updated.statusMessage ? ' — ' + updated.statusMessage : ''}`
       })
@@ -149,7 +164,7 @@ export function SettingsPage() {
   async function checkAllHistoryKeys() {
     if (!keyHistory.length) return
     await submit('check-all-keys', async () => {
-      const updated = await api<ApiKeyHistoryItem[]>('/gemini/keys/check-all', 'POST')
+      const updated = await checkAllGeminiHistoryKeys()
       setKeyHistory(updated)
       const alive = updated.filter((item) => item.status === 'alive').length
       const deadOrExhausted = updated.filter((item) => item.status === 'dead' || item.status === 'exhausted').length
@@ -159,7 +174,7 @@ export function SettingsPage() {
 
   async function activateHistoryKey(id: string) {
     await submit('use-key', async () => {
-      const result = await api<{ settings: Settings; keys: ApiKeyHistoryItem[] }>('/gemini/keys/' + encodeURIComponent(id) + '/use', 'POST')
+      const result = await activateGeminiHistoryKey(id)
       setDraft(result.settings)
       setKeyHistory(result.keys)
       setModels({ text: [], tts: [] })
@@ -173,7 +188,7 @@ export function SettingsPage() {
       : 'Xóa API Key này khỏi lịch sử trên máy?'
     if (!window.confirm(promptText)) return
     await submit('delete-key', async () => {
-      const result = await api<{ settings: Settings; keys: ApiKeyHistoryItem[] }>('/gemini/keys/' + encodeURIComponent(item.id), 'DELETE')
+      const result = await deleteGeminiHistoryKey(item.id)
       setDraft(result.settings)
       setKeyHistory(result.keys)
       setRevealedKeys((previous) => {
@@ -188,7 +203,7 @@ export function SettingsPage() {
 
   async function checkKey() {
     await submit('check-key', async () => {
-      const result = await api<{ ok: boolean }>('/gemini/check-key', 'POST', key ? { apiKey: key } : {})
+      const result = await checkGeminiKey(key || undefined)
       if (!result.ok) throw new Error('Google chưa xác nhận API Key.')
       return 'Google đã chấp nhận API Key.'
     })
@@ -196,7 +211,7 @@ export function SettingsPage() {
 
   async function verifyConnection() {
     await submit('test', async () => {
-      const result = await api<ConnectionTest>('/gemini/test', 'POST', connectionSettings())
+      const result = await testGeminiConnection(connectionSettings())
       if (!result.ok || !result.text || !result.tts) throw new Error('Gemini chưa xác nhận thành công cả Text và TTS.')
       return result.textModel && result.ttsModel
         ? 'Kết nối thành công. ' + result.textModel + ' (Text) · ' + result.ttsModel + ' (TTS)'
@@ -207,7 +222,7 @@ export function SettingsPage() {
   async function testAudio(kind: AudioEntry['kind']) {
     setSamples((previous) => ({ ...previous, [kind]: undefined }))
     await submit(kind, async () => {
-      const sample = await api<AudioEntry>('/audio/generate', 'POST', {
+      const sample = await generateAudioEntry({
         kind,
         text: kind === 'answer' ? testReading.trim() : draft?.questionText,
         settings: {
@@ -225,12 +240,7 @@ export function SettingsPage() {
 
   async function downloadWindowsExe() {
     await submit('exe', async () => {
-      const response = await fetch('/api/desktop/exe')
-      if (!response.ok) {
-        const payload = await response.json().catch(() => undefined)
-        throw new Error(payload?.error?.message ?? 'Không thể tạo tệp KanjiAIStudio.exe (' + response.status + ').')
-      }
-      const blob = await response.blob()
+      const blob = await downloadDesktopExecutable()
       const url = window.URL.createObjectURL(blob)
       try {
         const link = document.createElement('a')
@@ -255,7 +265,7 @@ export function SettingsPage() {
         event.preventDefault()
         if (busy) return
         void submit('save', async () => {
-          setDraft(await api<Settings>('/settings', 'POST', body()))
+          setDraft(await saveSettings(body()))
           setApiKey('')
           setShowKey(false)
           await refreshKeyHistory()
@@ -325,7 +335,7 @@ export function SettingsPage() {
             </div>
             <div className="button-row">
               <Button busy={busy === 'models'} disabled={!!busy || !hasCredential} onClick={() => void submit('models', async () => {
-                const available = key ? await api<Models>('/gemini/models', 'POST', { apiKey: key }) : await api<Models>('/gemini/models')
+                const available = await fetchGeminiModels(key || undefined)
                 setModels(available)
                 return 'Đã tải ' + available.text.length + ' Text Model và ' + available.tts.length + ' TTS Model.'
               })}>Tải danh sách model</Button>
@@ -335,7 +345,7 @@ export function SettingsPage() {
               {draft.hasApiKey && <Button variant="danger" busy={busy === 'remove'} disabled={!!busy} onClick={() => {
                 if (!window.confirm('Xóa khóa Gemini đã lưu trên máy này?')) return
                 void submit('remove', async () => {
-                  const next = await api<Settings>('/gemini/key', 'DELETE')
+                  const next = await removeGeminiKey()
                   update({ hasApiKey: next.hasApiKey })
                   setApiKey('')
                   setShowKey(false)

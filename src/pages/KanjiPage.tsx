@@ -1,11 +1,17 @@
-﻿import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { BookOpen, FileUp, PenTool, Plus, Save, ScanLine, Trash2 } from 'lucide-react'
 import { StrokePreview } from '../../remotion/StrokeAnimation'
 import type { KanjiEntry, StrokeCharacter } from '../../shared/contracts'
 import { Button, EmptyState, Field, Message, PageTitle, Panel, PanelTitle } from '../components/Controls'
-import { api, getError } from '../services/api'
-
-type ImportFormat = 'json' | 'csv' | 'txt'
+import { getError } from '../services/api'
+import {
+  deleteKanjiEntry,
+  fetchKanjiList,
+  fetchKanjiStrokes,
+  importKanjiEntries,
+  saveKanjiEntry,
+} from '../services/library-api'
+import type { KanjiImportFormat } from '../services/library-api'
 type Draft = { id?: string; kanji: string; reading: string; meaning: string; lesson: string; alternateReadings: string; strokeCount: string }
 const blankEntry: Draft = { kanji: '', reading: '', meaning: '', lesson: '', alternateReadings: '', strokeCount: '' }
 const pageSize = 30
@@ -17,7 +23,7 @@ export function KanjiPage() {
   const [page, setPage] = useState(0)
   const [draft, setDraft] = useState<Draft>()
   const [stroke, setStroke] = useState<{ word: string; characters: StrokeCharacter[] }>()
-  const [format, setFormat] = useState<ImportFormat>('txt')
+  const [format, setFormat] = useState<KanjiImportFormat>('txt')
   const [content, setContent] = useState('')
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
@@ -26,7 +32,7 @@ export function KanjiPage() {
 
   useEffect(() => {
     let active = true
-    void api<KanjiEntry[]>('/kanji').then((result) => {
+    void fetchKanjiList().then((result) => {
       if (active) setEntries(result)
     }, (error: unknown) => {
       if (active) setError(getError(error))
@@ -50,19 +56,19 @@ export function KanjiPage() {
   async function save() {
     if (!draft) return
     const { lesson, alternateReadings, strokeCount, ...word } = draft
-    await api('/kanji', 'POST', {
+    await saveKanjiEntry({
       ...word, lesson: lesson ? Number(lesson) : undefined, strokeCount: strokeCount ? Number(strokeCount) : undefined,
       alternateReadings: alternateReadings.split(/[,、;\s]+/u).filter(Boolean),
     })
-    setEntries(await api<KanjiEntry[]>('/kanji'))
+    setEntries(await fetchKanjiList())
     setDraft(undefined)
     setUnresolved((current) => current.filter((item) => item !== draft.kanji.trim()))
     setNotice('Đã lưu từ ' + draft.kanji + '.')
   }
 
   async function importEntries() {
-    const result = await api<{ added: number; skipped: number; unresolved: string[] }>('/kanji/import', 'POST', { format, content })
-    setEntries(await api<KanjiEntry[]>('/kanji'))
+    const result = await importKanjiEntries(format, content)
+    setEntries(await fetchKanjiList())
     setUnresolved(result.unresolved)
     setNotice('Đã nhập ' + result.added + ' từ · bỏ qua ' + result.skipped + ' mục.')
     setPage(0)
@@ -125,14 +131,14 @@ export function KanjiPage() {
               <td className="word" lang="ja">{entry.kanji}</td><td lang="ja">{entry.reading}</td><td>{entry.meaning}</td><td>{entry.lesson ?? '—'}</td>
               <td><div className="button-row">
                 <Button className="button-icon" variant="quiet" busy={busy === 'stroke-' + entry.id} disabled={!!busy} title="Xem nét viết" aria-label={'Xem nét viết ' + entry.kanji} onClick={() => void perform('stroke-' + entry.id, async () => {
-                  const characters = await api<StrokeCharacter[]>('/kanji/strokes?word=' + encodeURIComponent(entry.kanji))
+                  const characters = await fetchKanjiStrokes(entry.kanji)
                   setStroke({ word: entry.kanji, characters })
                 })}><ScanLine size={15} /></Button>
                 <Button className="button-icon" variant="quiet" disabled={!!busy} title="Chỉnh từ" aria-label={'Chỉnh từ ' + entry.kanji} onClick={() => edit(entry)}><PenTool size={15} /></Button>
                 <Button className="button-icon" variant="quiet" disabled={!!busy} title="Xóa từ" aria-label={'Xóa từ ' + entry.kanji} onClick={() => {
                   if (!window.confirm('Xóa ' + entry.kanji + ' (' + entry.reading + ') khỏi thư viện?')) return
                   void perform('delete', async () => {
-                    await api('/kanji/' + encodeURIComponent(entry.id), 'DELETE')
+                    await deleteKanjiEntry(entry.id)
                     setEntries((current) => current?.filter((item) => item.id !== entry.id))
                     if (draft?.id === entry.id) setDraft(undefined)
                     setNotice('Đã xóa từ ' + entry.kanji + '.')
@@ -151,7 +157,7 @@ export function KanjiPage() {
         <PanelTitle icon={<FileUp />} title="Import từ vựng" detail="Chọn tệp hoặc dán danh sách trực tiếp." />
         <form className="stack" onSubmit={(event) => { event.preventDefault(); void perform('import', importEntries) }}>
           <div className="field-grid">
-            <Field label="Định dạng"><select value={format} onChange={(event) => setFormat(event.target.value as ImportFormat)}><option value="txt">TXT hoặc danh sách</option><option value="csv">CSV</option><option value="json">JSON</option></select></Field>
+            <Field label="Định dạng"><select value={format} onChange={(event) => setFormat(event.target.value as KanjiImportFormat)}><option value="txt">TXT hoặc danh sách</option><option value="csv">CSV</option><option value="json">JSON</option></select></Field>
             <Field label="Tệp local"><input type="file" accept=".txt,.csv,.json" onChange={(event) => {
               const file = event.target.files?.[0]
               if (!file) return

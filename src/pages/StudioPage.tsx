@@ -5,9 +5,11 @@ import type { Analysis, QuizQuestion, VideoProps } from '../../shared/contracts'
 import { Button, Field, Message, NumberField, PageTitle, Panel, PanelTitle, Toggle } from '../components/Controls'
 import { PreviewPlayer } from '../components/PreviewPlayer'
 import { PreviewPoster } from '../components/PreviewPoster'
-import { api, ApiError, formatDuration, getError } from '../services/api'
+import { ApiError, formatDuration, getError } from '../services/api'
 import type { RenderJob } from '../services/jobs'
 import { statusLabels } from '../services/jobs'
+import { fetchRenderJob, getBatchZipUrl } from '../services/queue-api'
+import { analyzeStudioPrompt, enqueueStudioRender, prepareStudioVideos } from '../services/studio-api'
 
 const examples = [
   { label: '5 câu · Giữ nguyên từ trùng', prompt: 'Tạo video mỗi câu 10s từ 森, 島, 自然, ,暑い, 暑い' },
@@ -33,7 +35,7 @@ export function StudioPage() {
     let active = true
     const check = async () => {
       try {
-        const updates = await Promise.all(jobIds.map((id) => api<RenderJob>('/render/jobs/' + encodeURIComponent(id))))
+        const updates = await Promise.all(jobIds.map((id) => fetchRenderJob(id)))
         if (active) setJobs(updates)
         if (updates.every((job) => ['completed', 'failed', 'cancelled'].includes(job.status))) window.clearInterval(timer)
       } catch (error) {
@@ -77,7 +79,7 @@ export function StudioPage() {
     setWarning('')
     try {
       const result = action === 'analyze' || !analysis
-        ? await api<Analysis>('/prompt/analyze', 'POST', { prompt })
+        ? await analyzeStudioPrompt(prompt)
         : analysis
       setAnalysis(result)
       if (action === 'analyze') {
@@ -104,11 +106,11 @@ export function StudioPage() {
         }),
       }
       if (action === 'preview') {
-        const videos = await api<VideoProps[]>('/video/prepare', 'POST', confirmedResult)
+        const videos = await prepareStudioVideos(confirmedResult)
         setPreviewIndex(0)
         setPreview(videos)
       } else {
-        const submitted = await api<RenderJob[]>('/video/render', 'POST', confirmedResult)
+        const submitted = await enqueueStudioRender(confirmedResult)
         setJobs(submitted)
         setJobIds(submitted.map((job) => job.id))
         setMessage('Đã thêm ' + submitted.length + ' video vào Render Queue.')
@@ -167,7 +169,7 @@ export function StudioPage() {
               <strong>Tệp ZIP tổng ({jobs.length} video): {batchZipJob.archiveFileName}</strong>
               {batchZipJob.archivePath && <small className="path">{batchZipJob.archivePath}</small>}
             </div>
-            <a href={'/api/render/batches/' + encodeURIComponent(batchZipJob.batchId!) + '/zip?download=1'} className="button button-primary"><Download size={15} /> Tải tệp ZIP tổng</a>
+            <a href={getBatchZipUrl(batchZipJob.batchId!, true)} className="button button-primary"><Download size={15} /> Tải tệp ZIP tổng</a>
           </div>}
           <div className="stack">{jobs.map((job) => <div key={job.id}>
             <div className="file-actions"><strong>{job.fileName || 'Video ' + (job.videoIndex + 1)}</strong><span className={'job-status ' + job.status}>{statusLabels[job.status]}</span></div>

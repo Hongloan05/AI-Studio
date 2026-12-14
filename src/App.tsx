@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { ChevronRight, Download, Layers3, ListVideo, Monitor, Moon, Settings2, Sparkles, Sun } from 'lucide-react'
 import { BrowserRouter, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { StudioPage } from './pages/StudioPage'
-import { api } from './services/api'
+import { checkBackendHealth } from './services/system-api'
 import './App.css'
 
 const AudioPage = lazy(() => import('./pages/AudioPage').then((module) => ({ default: module.AudioPage })))
@@ -61,7 +61,7 @@ function Workspace() {
 
   useEffect(() => {
     let active = true
-    const check = () => void api('/health').then(() => active && setConnected(true), () => active && setConnected(false))
+    const check = () => void checkBackendHealth().then(() => active && setConnected(true), () => active && setConnected(false))
     check()
     const timer = window.setInterval(check, 15_000)
     return () => {

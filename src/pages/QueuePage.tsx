@@ -1,9 +1,16 @@
 import { Fragment, useEffect, useState } from 'react'
 import { Archive, ChevronDown, ChevronLeft, ChevronRight, Download, Film, FolderOpen, ListVideo, Play, RefreshCw, X } from 'lucide-react'
 import { Button, EmptyState, Message, PageTitle, Panel } from '../components/Controls'
-import { api, formatDuration, getError } from '../services/api'
+import { formatDuration, getError } from '../services/api'
 import { groupQueueItems, isJobActive, paginateItems, partitionQueueGroups, statusLabels } from '../services/jobs'
 import type { QueueBucket, QueueGroup, RenderJob } from '../services/jobs'
+import {
+  fetchRenderJobs,
+  getBatchZipUrl,
+  getRenderJobVideoUrl,
+  openRenderJobFolder,
+  runRenderJobCommand,
+} from '../services/queue-api'
 
 const PAGE_SIZE = 5
 
@@ -52,7 +59,7 @@ export function QueuePage() {
     let timer: number
     const poll = async () => {
       try {
-        const result = await api<RenderJob[]>('/render/jobs')
+        const result = await fetchRenderJobs()
         if (active) setJobs(result)
       } catch (error) {
         if (active) setError(getError(error))
@@ -71,10 +78,9 @@ export function QueuePage() {
     setError('')
     setBusy(job.id)
     try {
-      const path = '/render/jobs/' + encodeURIComponent(job.id) + '/' + command
-      if (command === 'open') await api(path, 'POST')
+      if (command === 'open') await openRenderJobFolder(job.id)
       else {
-        const updated = await api<RenderJob>(path, 'POST')
+        const updated = await runRenderJobCommand(job.id, command)
         setJobs((items) => items?.map((item) => item.id === updated.id ? updated : item))
       }
     } catch (error) {
@@ -90,7 +96,7 @@ export function QueuePage() {
     setBusy(`batch:${batchId}`)
     try {
       const updatedList = await Promise.all(
-        targets.map((job) => api<RenderJob>('/render/jobs/' + encodeURIComponent(job.id) + '/' + command, 'POST')),
+        targets.map((job) => runRenderJobCommand(job.id, command)),
       )
       const byId = new Map(updatedList.map((item) => [item.id, item]))
       setJobs((items) => items?.map((item) => byId.get(item.id) ?? item))
@@ -173,7 +179,7 @@ export function QueuePage() {
               )}
               {group.archiveFileName ? (
                 <a
-                  href={'/api/render/batches/' + encodeURIComponent(group.batchId) + '/zip?download=1'}
+                  href={getBatchZipUrl(group.batchId, true)}
                   className="button button-primary"
                 >
                   <Download size={14} /> Tải tệp ZIP ({group.total})
@@ -196,7 +202,7 @@ export function QueuePage() {
               <div className="batch-members-list">
                 {group.items.map((item) => {
                   const active = isJobActive(item.status)
-                  const videoUrl = '/api/render/jobs/' + encodeURIComponent(item.id) + '/video'
+                  const videoUrl = getRenderJobVideoUrl(item.id)
                   return (
                     <div key={item.id} className="batch-member-row">
                       <div className="batch-member-head">
@@ -233,7 +239,7 @@ export function QueuePage() {
                             <Button variant="quiet" onClick={() => setPlaying(playing === item.id ? '' : item.id)}>
                               <Play size={14} /> {playing === item.id ? 'Ẩn xem thử' : 'Xem thử'}
                             </Button>
-                            <a href={videoUrl + '?download=1'} className="button button-quiet">
+                            <a href={getRenderJobVideoUrl(item.id, true)} className="button button-quiet">
                               <Download size={14} /> Tải lẻ MP4
                             </a>
                           </>
@@ -255,7 +261,7 @@ export function QueuePage() {
 
   function renderSingleRow(job: RenderJob) {
     const active = isJobActive(job.status)
-    const videoUrl = '/api/render/jobs/' + encodeURIComponent(job.id) + '/video'
+    const videoUrl = getRenderJobVideoUrl(job.id)
     return (
       <Fragment key={job.id}>
         <tr>
@@ -303,7 +309,7 @@ export function QueuePage() {
                   <Button variant="quiet" busy={busy === job.id} onClick={() => void runJobCommand(job, 'open')} title="Mở thư mục">
                     <FolderOpen size={14} /> Mở
                   </Button>
-                  <a href={videoUrl + '?download=1'} className="button button-primary">
+                  <a href={getRenderJobVideoUrl(job.id, true)} className="button button-primary">
                     <Download size={14} /> Tải MP4
                   </a>
                 </>

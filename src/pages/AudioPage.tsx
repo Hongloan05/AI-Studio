@@ -1,8 +1,9 @@
-﻿import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AudioLines, RefreshCw, Trash2, Volume2 } from 'lucide-react'
 import type { AudioEntry } from '../../shared/contracts'
 import { Button, EmptyState, Field, Message, PageTitle, Panel, PanelTitle } from '../components/Controls'
-import { api, formatDuration, getError } from '../services/api'
+import { formatDuration, getError } from '../services/api'
+import { deleteAudioEntry, fetchAudioLibrary, generateAudioBatch, generateAudioEntry } from '../services/library-api'
 
 export function AudioPage() {
   const [entries, setEntries] = useState<AudioEntry[]>()
@@ -16,7 +17,7 @@ export function AudioPage() {
 
   useEffect(() => {
     let active = true
-    void api<AudioEntry[]>('/audio/library').then((result) => {
+    void fetchAudioLibrary().then((result) => {
       if (active) setEntries(result)
     }, (error: unknown) => {
       if (active) setError(getError(error))
@@ -34,7 +35,7 @@ export function AudioPage() {
       setError(getError(error))
     } finally {
       try {
-        setEntries(await api<AudioEntry[]>('/audio/library'))
+        setEntries(await fetchAudioLibrary())
       } catch (error) {
         setError((previous) => previous || getError(error))
       }
@@ -54,10 +55,10 @@ export function AudioPage() {
           void run('generate', async () => {
             if (batch) {
               const texts = text.split(/[,、\n]+/u).map((value) => value.trim()).filter(Boolean)
-              const result = await api<AudioEntry[]>('/audio/batch', 'POST', { kind, texts })
+              const result = await generateAudioBatch(kind, texts)
               return 'Đã chuẩn bị ' + result.length + ' audio.'
             }
-            await api('/audio/generate', 'POST', { kind, text: text.trim() || undefined })
+            await generateAudioEntry({ kind, text: text.trim() || undefined })
             return 'Audio đã có trong thư viện.'
           })
         }}>
@@ -83,14 +84,14 @@ export function AudioPage() {
             <td><audio className="audio-control" controls preload="none" src={entry.url + (revisions[entry.id] ? '?v=' + revisions[entry.id] : '')} /></td>
             <td><div className="button-row">
               <Button variant="quiet" className="button-icon" busy={busy === 'regenerate-' + entry.id} disabled={!!busy} title="Tạo lại theo cấu hình hiện tại" aria-label={'Tạo lại ' + entry.text} onClick={() => void run('regenerate-' + entry.id, async () => {
-                const regenerated = await api<AudioEntry>('/audio/generate', 'POST', { kind: entry.kind, text: entry.text, regenerate: true })
+                const regenerated = await generateAudioEntry({ kind: entry.kind, text: entry.text, regenerate: true })
                 setRevisions((current) => ({ ...current, [regenerated.id]: Date.now() }))
                 return 'Đã tạo lại audio cho ' + entry.text + '.'
               })}><RefreshCw size={15} /></Button>
               <Button variant="quiet" className="button-icon" disabled={!!busy} title="Xóa cache" aria-label={'Xóa cache ' + entry.text} onClick={() => {
                 if (!window.confirm('Xóa audio đã lưu cho ' + entry.text + '?')) return
                 void run('delete-' + entry.id, async () => {
-                  await api('/audio/library/' + encodeURIComponent(entry.id), 'DELETE')
+                  await deleteAudioEntry(entry.id)
                   return 'Đã xóa WAV trong cache.'
                 })
               }}><Trash2 size={15} /></Button>

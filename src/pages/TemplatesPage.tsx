@@ -9,8 +9,11 @@ import { PreviewPlayer } from '../components/PreviewPlayer'
 import { PreviewPoster } from '../components/PreviewPoster'
 import { TemplateCanvasOverlay } from '../components/TemplateCanvasOverlay'
 import { TemplateElementInspector } from '../components/TemplateElementInspector'
-import { api, getError } from '../services/api'
+import { getError } from '../services/api'
+import { fetchKanjiStrokes } from '../services/library-api'
 import { processLogoImage } from '../services/logo-cutout'
+import { fetchSettings, saveSettings } from '../services/settings-api'
+import { deleteTemplate, fetchTemplates, saveTemplate, uploadAsset } from '../services/templates-api'
 
 const presets: Template[] = [
   { id: 'preset:lavender', name: 'Lavender Quiz', theme: defaultTheme },
@@ -117,7 +120,7 @@ export function TemplatesPage() {
 
   useEffect(() => {
     let active = true
-    void Promise.all([api<Template[]>('/templates'), api<Settings>('/settings')]).then(([entries, configuration]) => {
+    void Promise.all([fetchTemplates(), fetchSettings()]).then(([entries, configuration]) => {
       if (!active) return
       setTemplates(entries)
       setSettings(configuration)
@@ -126,7 +129,7 @@ export function TemplatesPage() {
     }, (error: unknown) => {
       if (active) setError(getError(error))
     })
-    void api<StrokeCharacter[]>('/kanji/strokes?word=' + encodeURIComponent('自然')).then((data) => {
+    void fetchKanjiStrokes('自然').then((data) => {
       if (active) setStrokes(data)
     }, (error: unknown) => {
       if (active) setStrokeError(getError(error))
@@ -157,7 +160,7 @@ export function TemplatesPage() {
     if (!sourceUrl) return
     await run('logo', async () => {
       const processed = await processLogoImage(sourceUrl, nextOptions)
-      const uploaded = await api<{ url: string }>('/assets', 'POST', { name: 'logo-cutout.png', content: processed.pngBase64 })
+      const uploaded = await uploadAsset('logo-cutout.png', processed.pngBase64)
       setTheme((previous) => ({ ...previous, logoImage: uploaded.url }))
     })
   }
@@ -183,9 +186,9 @@ export function TemplatesPage() {
         ? processLogoImage(file, { removeBg: true, tolerance: theme.logoBgTolerance, removeInnerHoles: theme.logoRemoveInnerBg })
         : Promise.resolve(undefined),
     ])
-    const originalUpload = await api<{ url: string }>('/assets', 'POST', { name: 'logo-source.png', content: rawProcessed.pngBase64 })
+    const originalUpload = await uploadAsset('logo-source.png', rawProcessed.pngBase64)
     const finalUpload = cutoutProcessed
-      ? await api<{ url: string }>('/assets', 'POST', { name: 'logo-cutout.png', content: cutoutProcessed.pngBase64 })
+      ? await uploadAsset('logo-cutout.png', cutoutProcessed.pngBase64)
       : originalUpload
     setTheme((previous) => ({
       ...previous,
@@ -263,19 +266,19 @@ export function TemplatesPage() {
             </div>
             <div className="button-row">
               <Button variant="primary" busy={busy === 'apply'} disabled={!!busy} onClick={() => void run('apply', async () => {
-                setSettings(await api<Settings>('/settings', 'POST', { theme, strokeAnimation }))
+                setSettings(await saveSettings({ theme, strokeAnimation }))
                 setNotice('Đã áp dụng cho video mới trong AI Studio.')
               })}>Dùng cho video mới</Button>
               <Button busy={busy === 'save'} disabled={!!busy || !name.trim()} onClick={() => void run('save', async () => {
                 const id = saved ? templateId : window.crypto.randomUUID()
-                setTemplates(await api<Template[]>('/templates', 'POST', { id, name: name.trim(), theme, strokeAnimation }))
+                setTemplates(await saveTemplate({ id, name: name.trim(), theme, strokeAnimation }))
                 setTemplateId(id)
                 setNotice('Đã lưu template ' + name.trim() + '.')
               })}><Save size={15} /> Lưu mẫu</Button>
               {saved && <Button variant="danger" busy={busy === 'delete'} disabled={!!busy} onClick={() => {
                 if (!window.confirm('Xóa template đã lưu này?')) return
                 void run('delete', async () => {
-                  setTemplates(await api<Template[]>('/templates/' + encodeURIComponent(templateId), 'DELETE'))
+                  setTemplates(await deleteTemplate(templateId))
                   choose('active')
                   setNotice('Đã xóa template.')
                 })
@@ -388,7 +391,7 @@ export function TemplatesPage() {
                   if (!file) return
                   void run(key, async () => {
                     if (file.size > 25_000_000) throw new Error('Chọn tệp dưới 25 MB.')
-                    const result = await api<{ url: string }>('/assets', 'POST', { name: file.name, content: await encodeFile(file) })
+                    const result = await uploadAsset(file.name, await encodeFile(file))
                     update(key, result.url)
                   })
                 }} />
